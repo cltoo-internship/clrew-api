@@ -1,0 +1,127 @@
+<configuration>
+    <property name="LOG_PATH" value="logs"/>
+    <property name="LOG_FILE_MAX_HISTORY" value="10"/>
+    <property name="LOG_FILE_MAX_SIZE" value="10MB"/>
+    <!-- 파일 로그 공통 패턴. MDC(traceId, httpMethod, uriPattern, httpStatus, durationMs) 를 함께 남긴다 -->
+    <property name="FILE_PATTERN"
+              value="%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] [traceId=%X{traceId} %X{httpMethod} %X{uriPattern} status=%X{httpStatus} %X{durationMs}ms] %logger{36} - %msg%n%throwable"/>
+
+    <!-- 콘솔 -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%yellow(%d{ISO8601}) %highlight(%-5level) [%blue(%t)] [traceId=%X{traceId}] %magenta(%C{1}): %msg%n%throwable</pattern>
+        </encoder>
+    </appender>
+
+    <!-- 전체 ERROR 로그 파일 -->
+    <appender name="APPLICATION_ERROR" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_PATH}/application-error.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_PATH}/application-error.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
+            <maxHistory>${LOG_FILE_MAX_HISTORY}</maxHistory>
+            <maxFileSize>${LOG_FILE_MAX_SIZE}</maxFileSize>
+        </rollingPolicy>
+        <encoder>
+            <pattern>${FILE_PATTERN}</pattern>
+        </encoder>
+        <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+            <level>ERROR</level>
+        </filter>
+    </appender>
+
+    <!-- Controller 성공 응답 전용 (ApiLoggingAspect) -->
+    <appender name="CONTROLLER_SUCCESS" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_PATH}/controller-success.log</file>
+        <encoder>
+            <pattern>${FILE_PATTERN}</pattern>
+        </encoder>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_PATH}/controller-success.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
+            <maxHistory>${LOG_FILE_MAX_HISTORY}</maxHistory>
+            <maxFileSize>${LOG_FILE_MAX_SIZE}</maxFileSize>
+        </rollingPolicy>
+        <filter class="ch.qos.logback.classic.filter.LevelFilter">
+            <level>INFO</level>
+            <onMatch>ACCEPT</onMatch>
+            <onMismatch>DENY</onMismatch>
+        </filter>
+    </appender>
+
+    <!-- throw 하지 않고 기록만 남기는 로그 (DirectLogger). INFO 부터 기록해 정보성/오류 모두 허용 -->
+    <appender name="NON_THROWING_ERROR" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_PATH}/non-throwing-error.log</file>
+        <encoder>
+            <pattern>${FILE_PATTERN}</pattern>
+        </encoder>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_PATH}/non-throwing-error.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
+            <maxHistory>${LOG_FILE_MAX_HISTORY}</maxHistory>
+            <maxFileSize>${LOG_FILE_MAX_SIZE}</maxFileSize>
+        </rollingPolicy>
+        <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+            <level>INFO</level>
+        </filter>
+    </appender>
+
+    <!-- 외부 API(RestTemplate/RestClient) 호출 직접 로깅 (DirectLogger.logRestTemplate*) -->
+    <appender name="REST_TEMPLATE_DIRECT" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_PATH}/rest-template-direct.log</file>
+        <encoder>
+            <pattern>${FILE_PATTERN}</pattern>
+        </encoder>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_PATH}/rest-template-direct.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
+            <maxHistory>${LOG_FILE_MAX_HISTORY}</maxHistory>
+            <maxFileSize>${LOG_FILE_MAX_SIZE}</maxFileSize>
+        </rollingPolicy>
+        <filter class="ch.qos.logback.classic.filter.LevelFilter">
+            <level>INFO</level>
+            <onMatch>ACCEPT</onMatch>
+            <onMismatch>DENY</onMismatch>
+        </filter>
+    </appender>
+
+    <!-- GlobalExceptionHandler 오류 후처리 로그 (ApiLoggingAspect.endpointAfterExceptionReturning) -->
+    <appender name="GLOBAL_EXCEPTION_ERROR" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_PATH}/global-exception-error.log</file>
+        <encoder>
+            <pattern>${FILE_PATTERN}</pattern>
+        </encoder>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_PATH}/global-exception-error.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
+            <maxHistory>${LOG_FILE_MAX_HISTORY}</maxHistory>
+            <maxFileSize>${LOG_FILE_MAX_SIZE}</maxFileSize>
+        </rollingPolicy>
+        <filter class="ch.qos.logback.classic.filter.LevelFilter">
+            <level>ERROR</level>
+            <onMatch>ACCEPT</onMatch>
+            <onMismatch>DENY</onMismatch>
+        </filter>
+    </appender>
+
+    <!-- 전용 로거: additivity=false 라 각자 파일/로거명으로만 남는다 -->
+    <logger name="controllerSuccessLogger" level="INFO" additivity="false">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="CONTROLLER_SUCCESS"/>
+    </logger>
+
+    <logger name="restTemplateDirectLogger" level="INFO" additivity="false">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="REST_TEMPLATE_DIRECT"/>
+    </logger>
+
+    <logger name="nonThrowingErrorLogger" level="INFO" additivity="false">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="NON_THROWING_ERROR"/>
+    </logger>
+
+    <logger name="globalExceptionErrorLogger" level="ERROR" additivity="false">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="GLOBAL_EXCEPTION_ERROR"/>
+    </logger>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="APPLICATION_ERROR"/>
+    </root>
+</configuration>

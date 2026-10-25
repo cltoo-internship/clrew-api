@@ -1,0 +1,58 @@
+HELP.md
+.gradle
+build/
+!gradle/wrapper/gradle-wrapper.jar
+!**/src/main/**/build/
+!**/src/test/**/build/
+!**/src/main/**/out/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+bin/
+!**/src/main/**/bin/
+!**/src/test/**/bin/
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+out/
+!**/src/main/**/out/
+!**/src/test/**/out/
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+
+### VS Code ###
+.vscode/
+
+### DS Store ###
+.DS_Store
+**/.DS_Store
+
+### Kotlin ###
+.kotlin
+
+## Logs
+logs/
+
+## docs
+resources/static/docs/
+!**/src/main/asciidoc/
+
+
+## Claude Code (rules는 공유, agents/개인 설정은 각자)
+/.claude/agents/
+/.claude/settings.local.json
+/CLAUDE.local.md

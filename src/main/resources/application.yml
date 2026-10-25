@@ -1,0 +1,86 @@
+# 프로파일을 지정하지 않으면 local 로 기동한다. (-Dspring.profiles.active=dev|prod)
+# DB 접속 정보는 환경변수로 받는다: DB_URL, DB_USERNAME, DB_PASSWORD
+spring:
+  profiles:
+    default: local
+  application:
+    name: clrew-api
+  messages:
+    basename: i18n/messages
+    encoding: UTF-8
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/clrew}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
+  sql:
+    init:
+      mode: never
+      encoding: utf-8
+  jpa:
+    database: postgresql
+    properties:
+      hibernate:
+        format_sql: true
+        use_sql_comments: true
+        default_batch_fetch_size: 100
+        dialect: com.mooncademy.application.config.database.CustomPostgreSQLDialect
+    hibernate:
+      # 엔터티 기준으로 테이블을 자동 생성/변경한다 (현재 기본값). 운영에 올릴 때는 validate 로 바꾸고
+      # Flyway 같은 마이그레이션 도구로 스키마를 관리한다.
+      ddl-auto: update
+      open-in-view: false
+
+server:
+  tomcat:
+    uri-encoding: UTF-8
+  servlet:
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+      force-request: true
+      force-response: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+# 브라우저가 실제로 떠 있는 프론트 origin 만 허용한다 (콤마 구분).
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:3001}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: local
+  jpa:
+    show-sql: true
+
+logging:
+  level:
+    org.hibernate.SQL: debug
+    org.hibernate.orm.jdbc.bind: trace
+    org.hibernate.orm.jdbc.extract: off
+
+---
+spring:
+  config:
+    activate:
+      on-profile: dev
+
+---
+spring:
+  config:
+    activate:
+      on-profile: prod

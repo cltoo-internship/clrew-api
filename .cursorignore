@@ -1,0 +1,13 @@
+# libraries / dependency caches
+.gradle/
+libs/
+
+# build artifacts
+build/
+bin/
+out/
+.kotlin/
+
+# logs
+logs/
+*.log

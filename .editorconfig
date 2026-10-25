@@ -1,0 +1,18 @@
+[*.{kt,kts}]
+insert_final_newline = true
+trim_trailing_whitespace = true
+max_line_length = 120
+indent_style = space
+indent_size = 4
+# ij_kotlin_blank_lines_after_class_header = 0
+# ij_kotlin_keep_blank_lines_before_right_brace = 0
+# ij_any_keep_blank_lines_before_right_brace = 0
+# ij_kotlin_line_break_after_multiline_when_entry = true
+# ij_kotlin_allow_trailing_comma = true
+# ij_kotlin_allow_trailing_comma_on_call_site = true
+# ij_kotlin_call_parameters_wrap = on_every_item
+# ij_kotlin_method_parameters_wrap = on_every_item
+# ij_kotlin_wrap_first_method_in_call_chain = true
+ij_kotlin_name_count_to_use_star_import = 999
+ij_kotlin_name_count_to_use_star_import_for_members = 999
+ij_kotlin_import_nested_classes = false
