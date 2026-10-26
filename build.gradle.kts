@@ -13,6 +13,8 @@ plugins {
     kotlin("plugin.spring") version "1.9.22"
     kotlin("plugin.jpa") version "1.9.22"
     kotlin("kapt") version "1.9.22"
+
+    id("com.diffplug.spotless") version "8.10.4"
 }
 
 group = "com.mooncademy"
@@ -82,6 +84,17 @@ tasks.withType<KotlinCompile> {
         freeCompilerArgs += "-Xjsr305=strict"
         javaParameters = true
         jvmTarget = "21"
+    }
+}
+
+spotless {
+    kotlin {
+        target("src/**/*.kt")
+        ktlint("1.8.0").setEditorConfigPath("$rootDir/.editorconfig")
+    }
+    kotlinGradle {
+        target("*.gradle.kts")
+        ktlint("1.8.0").setEditorConfigPath("$rootDir/.editorconfig")
     }
 }
 

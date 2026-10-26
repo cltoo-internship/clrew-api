@@ -1,6 +1,6 @@
 name: clrew-api CI
 
-# main/dev 푸시와 PR 에서 빌드 + 단위 테스트만 돈다. 배포는 각 팀이 필요할 때 붙인다.
+# main/dev 푸시와 PR 에서 포맷 검사 + 빌드 + 단위 테스트만 돈다. 배포는 각 팀이 필요할 때 붙인다.
 on:
   push:
     branches: [ "main", "dev" ]
@@ -26,6 +26,10 @@ jobs:
 
       - name: Grant execute permission for gradlew
         run: chmod +x ./gradlew
+
+      # 포맷 검사(ktlint, 규칙은 .editorconfig). 실패하면 로컬에서 ./gradlew spotlessApply 후 다시 커밋한다.
+      - name: Check formatting
+        run: ./gradlew spotlessCheck
 
       # 단위 테스트(kotest + mockk, Spring 컨텍스트 없음) 포함. DB 가 없는 러너라 @SpringBootTest 는 두지 않는다.
       - name: Build and test

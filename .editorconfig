@@ -16,3 +16,15 @@ indent_size = 4
 ij_kotlin_name_count_to_use_star_import = 999
 ij_kotlin_name_count_to_use_star_import_for_members = 999
 ij_kotlin_import_nested_classes = false
+
+ktlint_code_style = intellij_idea
+ktlint_standard_argument-list-wrapping = disabled
+ktlint_standard_function-signature = disabled
+ktlint_standard_class-signature = disabled
+ktlint_standard_statement-wrapping = disabled
+ktlint_standard_max-line-length = disabled
+ktlint_standard_function-expression-body = disabled
+ktlint_standard_multiline-if-else = disabled
+ktlint_standard_binary-expression-wrapping = disabled
+ktlint_standard_block-comment-initial-star-alignment = disabled
+ktlint_standard_blank-line-between-when-conditions = disabled
