@@ -130,6 +130,7 @@ class ResponseInfoDistiller {
         // 직렬화·파싱·동기 파일 쓰기 비용만 드니 여기에 등록한다. 예: "/members/me", "/notifications/unread-count"
         val BODY_LOGGING_SKIP_PATHS: Set<String> = setOf(
             "/healths",
+            "/auth/login",
         )
     }
 }

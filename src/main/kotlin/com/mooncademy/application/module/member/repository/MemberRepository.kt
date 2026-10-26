@@ -1,5 +1,6 @@
 package com.mooncademy.application.module.member.repository
 
+import com.mooncademy.application.module.member.dto.MemberCredential
 import com.mooncademy.application.module.member.dto.MemberProfileResponse
 import com.mooncademy.application.module.member.dto.MyProfileResponse
 import com.mooncademy.application.module.member.entity.Member
@@ -26,7 +27,8 @@ class MemberRepository(
 
     fun existsMemberByEmail(email: String): Boolean = memberJpaRepository.existsByEmail(email)
 
-    fun findActiveMemberByEmail(email: String): Member? = memberJpaRepository.findByEmailAndDeletedAtIsNull(email)
+    fun findMemberCredentialByEmail(email: String): MemberCredential? =
+        memberRepositorySupport.findActiveMemberCredentialByEmail(email)
 
     fun findMyProfileByMemberId(memberId: Long): MyProfileResponse? =
         memberRepositorySupport.findMyProfileByMemberId(memberId)

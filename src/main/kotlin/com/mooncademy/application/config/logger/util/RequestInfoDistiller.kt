@@ -216,6 +216,6 @@ class RequestInfoDistiller {
     companion object {
         // 요청/응답 로그에서 값을 가리는 필드 (파라미터 키, JSON 최상위 키, multipart 파트명)
         val NO_LOGGING_PARAMS = listOf("image", "password", "newPassword", "personalNumber", "passportNumber")
-        private val LOGGED_HEADERS = setOf("user-agent", "authorization", "content-type", "content-length")
+        private val LOGGED_HEADERS = setOf("user-agent", "content-type", "content-length")
     }
 }
