@@ -1,0 +1,10 @@
+package com.mooncademy.application.module.member.repository
+
+import com.mooncademy.application.module.member.entity.Member
+import org.springframework.data.jpa.repository.JpaRepository
+
+interface MemberJpaRepository : JpaRepository<Member, Long> {
+    fun existsByEmail(email: String): Boolean
+
+    fun findByEmailAndDeletedAtIsNull(email: String): Member?
+}
