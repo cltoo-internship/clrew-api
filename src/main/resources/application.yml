@@ -66,6 +66,13 @@ app:
     secret: ${JWT_SECRET}
     access-token-expiration-seconds: ${JWT_ACCESS_TOKEN_EXPIRATION_SECONDS:86400}
 
+  # 미디어 저장소 (S3)
+  media:
+    s3:
+      bucket: ${MEDIA_S3_BUCKET:clrew-media}
+      region: ${MEDIA_S3_REGION:ap-northeast-2}
+      access-url-expiration: ${MEDIA_S3_ACCESS_URL_EXPIRATION:10m}
+
 ---
 spring:
   config:
@@ -78,6 +85,13 @@ app:
   jwt:
     # local 전용 기본값. 다른 환경에서 재사용하지 않는다.
     secret: ${JWT_SECRET:HCCmFy3TSiPNFRTtWvdShWZgJ4dyYkjvfktvE7k3j2s=}
+
+  media:
+    s3:
+      region: ${MEDIA_S3_REGION:us-east-1}
+      endpoint: ${MEDIA_S3_ENDPOINT:http://localhost:4566}
+      access-key: test
+      secret-key: test
 
 logging:
   level:

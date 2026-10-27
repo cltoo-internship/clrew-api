@@ -25,6 +25,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.context.request.RequestContextHolder
 import org.springframework.web.context.request.ServletRequestAttributes
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException
+import org.springframework.web.multipart.MaxUploadSizeExceededException
+import org.springframework.web.multipart.support.MissingServletRequestPartException
 import org.springframework.web.servlet.HandlerMapping
 import org.springframework.web.servlet.resource.NoResourceFoundException
 
@@ -121,6 +123,22 @@ class GlobalExceptionHandler(
     fun requestParamMissing(ex: MissingServletRequestParameterException): ResponseEntity<ApiResponse<Nothing>> {
         logWarn("MissingServletRequestParameterException exception stacktrace: ${ex.stackTraceToString()}")
         return ApiResponseUtil.fail(msg("validation.param.missing", ex.parameterName), null, ErrorCode.E005, null, ex)
+    }
+
+    /** multipart 요청에 @RequestPart 파트(예: file) 누락 */
+    @ExceptionHandler(MissingServletRequestPartException::class)
+    fun requestPartMissing(ex: MissingServletRequestPartException): ResponseEntity<ApiResponse<Nothing>> {
+        logWarn("MissingServletRequestPartException exception stacktrace: ${ex.stackTraceToString()}")
+        val errorMessage = msg("validation.param.missing", ex.requestPartName)
+        return ApiResponseUtil.fail(errorMessage, null, ErrorCode.E005, null, ex)
+    }
+
+    /** spring.servlet.multipart.max-file-size / max-request-size 초과. */
+    @ExceptionHandler(MaxUploadSizeExceededException::class)
+    fun uploadSizeExceeded(ex: MaxUploadSizeExceededException): ResponseEntity<ApiResponse<Nothing>> {
+        logWarn("MaxUploadSizeExceededException: ${ex.message}", HttpStatus.PAYLOAD_TOO_LARGE)
+        val errorMessage = msg("validation.upload.size.exceeded")
+        return ApiResponseUtil.error(HttpStatus.PAYLOAD_TOO_LARGE, ErrorCode.E005, errorMessage, null, ex)
     }
 
     /**
