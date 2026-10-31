@@ -66,6 +66,10 @@ app:
     secret: ${JWT_SECRET}
     access-token-expiration-seconds: ${JWT_ACCESS_TOKEN_EXPIRATION_SECONDS:86400}
 
+  external:
+    cltoo:
+      base-url: ${CLTOO_BASE_URL:https://api.cltoo.com/api/v0/ct/public}
+
   # 미디어 저장소 (S3)
   media:
     s3:
