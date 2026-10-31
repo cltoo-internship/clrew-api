@@ -1,0 +1,73 @@
+package com.mooncademy.application.module.race.repositoryimpl
+
+import com.mooncademy.application.config.response.success.CustomPageImpl
+import com.mooncademy.application.module.community.entity.QCommunity.community
+import com.mooncademy.application.module.race.dto.QRaceDetailResponse
+import com.mooncademy.application.module.race.dto.QRaceSummaryResponse
+import com.mooncademy.application.module.race.dto.RaceDetailResponse
+import com.mooncademy.application.module.race.dto.RaceSummaryResponse
+import com.mooncademy.application.module.race.entity.QRace.race
+import com.querydsl.jpa.impl.JPAQueryFactory
+import org.springframework.data.domain.Page
+import org.springframework.data.domain.Pageable
+import org.springframework.stereotype.Component
+import java.time.LocalDate
+
+@Component
+class RaceRepositorySupport(
+    private val queryFactory: JPAQueryFactory,
+) {
+    fun findUpcomingRaceSummaries(keyword: String?, today: LocalDate, pageable: Pageable): Page<RaceSummaryResponse> {
+        val conditions = arrayOf(
+            race.deletedAt.isNull,
+            race.startAt.goe(today.atStartOfDay()),
+            keyword?.let { race.name.containsIgnoreCase(it).or(race.location.containsIgnoreCase(it)) },
+        )
+
+        val content = queryFactory
+            .select(
+                QRaceSummaryResponse(
+                    race.id,
+                    race.name,
+                    race.location,
+                    race.startAt,
+                    race.imageUrl,
+                    race.registrationStartDate,
+                    race.registrationEndDate,
+                ),
+            )
+            .from(race)
+            .where(*conditions)
+            .orderBy(race.startAt.asc(), race.id.asc())
+            .offset(pageable.offset)
+            .limit(pageable.pageSize.toLong())
+            .fetch()
+
+        val total = queryFactory
+            .select(race.count())
+            .from(race)
+            .where(*conditions)
+            .fetchOne() ?: 0L
+
+        return CustomPageImpl(content, pageable, total)
+    }
+
+    fun findActiveRaceDetail(raceId: Long): RaceDetailResponse? =
+        queryFactory
+            .select(
+                QRaceDetailResponse(
+                    race.id,
+                    race.name,
+                    race.location,
+                    race.startAt,
+                    race.imageUrl,
+                    race.registrationStartDate,
+                    race.registrationEndDate,
+                    community.id,
+                ),
+            )
+            .from(race)
+            .join(community).on(community.raceId.eq(race.id))
+            .where(race.id.eq(raceId), race.deletedAt.isNull)
+            .fetchOne()
+}

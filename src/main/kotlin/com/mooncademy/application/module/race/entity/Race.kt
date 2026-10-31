@@ -9,6 +9,7 @@ import jakarta.persistence.Enumerated
 import jakarta.persistence.GeneratedValue
 import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
+import jakarta.persistence.Index
 import jakarta.persistence.Table
 import jakarta.persistence.UniqueConstraint
 import java.time.LocalDate
@@ -18,6 +19,7 @@ import java.time.LocalDateTime
 @Table(
     name = "race",
     uniqueConstraints = [UniqueConstraint(name = Race.UQ_RACE_SOURCE_SOURCE_ID, columnNames = ["source", "source_id"])],
+    indexes = [Index(name = "idx_race_start_at", columnList = "start_at")],
 )
 class Race(
     @Column(name = "name", length = 200)

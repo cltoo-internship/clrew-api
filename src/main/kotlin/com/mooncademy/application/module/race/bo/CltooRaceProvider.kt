@@ -27,7 +27,10 @@ class CltooRaceProvider(
             name = contestName?.takeIf { it.isNotBlank() } ?: title,
             location = contestAddress!!,
             startAt = contestDate!!.atStartOfDay(),
-            imageUrl = images.filter { it.imageType == PRODUCT_IMAGE_TYPE }.minByOrNull { it.orderNum ?: Int.MAX_VALUE }?.imageUrl,
+            imageUrl = images
+                .filter { it.imageType == PRODUCT_IMAGE_TYPE }
+                .minByOrNull { it.orderNum ?: Int.MAX_VALUE }
+                ?.imageUrl,
             registrationStartDate = applyStartDate,
             registrationEndDate = applyEndDate,
             source = RaceSource.CLTOO,

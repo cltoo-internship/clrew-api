@@ -1,15 +1,22 @@
 package com.mooncademy.application.module.race.repository
 
+import com.mooncademy.application.module.race.dto.RaceDetailResponse
+import com.mooncademy.application.module.race.dto.RaceSummaryResponse
 import com.mooncademy.application.module.race.entity.Race
 import com.mooncademy.application.module.race.enums.RaceSource
 import com.mooncademy.application.module.race.exception.RaceException
+import com.mooncademy.application.module.race.repositoryimpl.RaceRepositorySupport
 import com.mooncademy.application.util.violatedConstraintName
 import org.springframework.dao.DataIntegrityViolationException
+import org.springframework.data.domain.Page
+import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Component
+import java.time.LocalDate
 
 @Component
 class RaceRepository(
     private val raceJpaRepository: RaceJpaRepository,
+    private val raceRepositorySupport: RaceRepositorySupport,
 ) {
     fun saveRace(race: Race): Race =
         try {
@@ -23,4 +30,9 @@ class RaceRepository(
 
     fun findRaceBySourceAndSourceId(source: RaceSource, sourceId: Long): Race? =
         raceJpaRepository.findBySourceAndSourceId(source, sourceId)
+
+    fun findUpcomingRaceSummaries(keyword: String?, today: LocalDate, pageable: Pageable): Page<RaceSummaryResponse> =
+        raceRepositorySupport.findUpcomingRaceSummaries(keyword, today, pageable)
+
+    fun findActiveRaceDetail(raceId: Long): RaceDetailResponse? = raceRepositorySupport.findActiveRaceDetail(raceId)
 }

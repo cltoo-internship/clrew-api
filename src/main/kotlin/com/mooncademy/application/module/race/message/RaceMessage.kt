@@ -1,5 +1,7 @@
 package com.mooncademy.application.module.race.message
 
 object RaceMessage {
+    const val GET_RACES_SUCCESS = "대회 목록을 조회했습니다."
+    const val GET_RACE_SUCCESS = "대회를 조회했습니다."
     const val FETCH_RACES_SUCCESS = "대회 정보를 가져왔습니다."
 }
