@@ -54,6 +54,7 @@ dependencies {
 
     implementation(platform("software.amazon.awssdk:bom:2.57.3"))
     implementation("software.amazon.awssdk:s3")
+    implementation("software.amazon.awssdk:url-connection-client")
 
     // Kotlin
     implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
