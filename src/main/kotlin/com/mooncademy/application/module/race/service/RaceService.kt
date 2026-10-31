@@ -5,7 +5,6 @@ import com.mooncademy.application.module.race.entity.Race
 import com.mooncademy.application.module.race.repository.RaceRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import java.time.LocalDateTime
 
 @Service
 class RaceService(
@@ -13,9 +12,15 @@ class RaceService(
     private val communityBo: CommunityBo,
 ) {
     @Transactional
-    fun createRace(name: String, location: String, startAt: LocalDateTime): Long {
-        val raceId = raceRepository.saveRace(Race(name = name.trim(), location = location.trim(), startAt = startAt)).id!!
+    fun upsertRace(fetchedRace: Race) {
+        val existingRace =
+            raceRepository.findRaceBySourceAndSourceId(checkNotNull(fetchedRace.source), checkNotNull(fetchedRace.sourceId))
+
+        if (existingRace == null) createRace(fetchedRace) else existingRace.overwriteWith(fetchedRace)
+    }
+
+    private fun createRace(race: Race) {
+        val raceId = raceRepository.saveRace(race).id!!
         communityBo.createCommunity(raceId)
-        return raceId
     }
 }
