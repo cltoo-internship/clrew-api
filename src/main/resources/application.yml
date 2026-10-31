@@ -90,6 +90,12 @@ app:
     # local 전용 기본값. 다른 환경에서 재사용하지 않는다.
     secret: ${JWT_SECRET:HCCmFy3TSiPNFRTtWvdShWZgJ4dyYkjvfktvE7k3j2s=}
 
+  # local 전용 관리자 계정
+  admin-seed:
+    email: ${ADMIN_SEED_EMAIL:admin@clrew.local}
+    password: ${ADMIN_SEED_PASSWORD:admin1234}
+    name: ${ADMIN_SEED_NAME:관리자}
+
   media:
     s3:
       region: ${MEDIA_S3_REGION:us-east-1}
