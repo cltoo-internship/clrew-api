@@ -18,5 +18,23 @@ services:
       retries: 10
     restart: unless-stopped
 
+  storage:
+    image: floci/floci:2.3.0-compat
+    container_name: clrew-storage
+    environment:
+      FLOCI_STORAGE_MODE: persistent
+      FLOCI_STORAGE_PERSISTENT_PATH: /app/data
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      AWS_DEFAULT_REGION: us-east-1
+      MEDIA_S3_BUCKET: clrew-media
+    ports:
+      - "4566:4566"
+    volumes:
+      - clrew-storage-data:/app/data
+      - ./scripts/floci/init/ready.d:/etc/floci/init/ready.d:ro
+    restart: unless-stopped
+
 volumes:
   clrew-db-data:
+  clrew-storage-data:
