@@ -6,10 +6,10 @@ import jakarta.validation.constraints.Size
 
 data class CommunityPostRequest(
     @field:Positive(message = "말머리가 올바르지 않습니다.")
-    val communityPostCategoryId: Long? = null,
+    val communityPostCategoryId: Long,
 
     @field:NotBlank(message = "제목을 입력해주세요.")
-    @field:Size(max = 100, message = "제목은 100자 이하로 입력해주세요.")
+    @field:Size(max = 40, message = "제목은 40자 이하로 입력해주세요.")
     val title: String,
 
     @field:NotBlank(message = "내용을 입력해주세요.")
