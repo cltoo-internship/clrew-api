@@ -1,16 +1,26 @@
 package com.mooncademy.application.module.race.entity
 
 import com.mooncademy.application.module.common.entity.BaseTimeEntity
+import com.mooncademy.application.module.race.enums.RaceSource
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
+import jakarta.persistence.EnumType
+import jakarta.persistence.Enumerated
 import jakarta.persistence.GeneratedValue
 import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
+import jakarta.persistence.Index
 import jakarta.persistence.Table
+import jakarta.persistence.UniqueConstraint
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 @Entity
-@Table(name = "race")
+@Table(
+    name = "race",
+    uniqueConstraints = [UniqueConstraint(name = Race.UQ_RACE_SOURCE_SOURCE_ID, columnNames = ["source", "source_id"])],
+    indexes = [Index(name = "idx_race_start_at", columnList = "start_at")],
+)
 class Race(
     @Column(name = "name", length = 200)
     var name: String,
@@ -18,6 +28,17 @@ class Race(
     var location: String,
     @Column(name = "start_at")
     var startAt: LocalDateTime,
+    @Column(name = "image_url", length = 1000)
+    var imageUrl: String? = null,
+    @Column(name = "registration_start_date")
+    var registrationStartDate: LocalDate? = null,
+    @Column(name = "registration_end_date")
+    var registrationEndDate: LocalDate? = null,
+    @Enumerated(EnumType.STRING)
+    @Column(name = "source", length = 30)
+    var source: RaceSource? = null,
+    @Column(name = "source_id")
+    var sourceId: Long? = null,
 ) : BaseTimeEntity() {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -26,4 +47,17 @@ class Race(
 
     @Column(name = "deleted_at")
     var deletedAt: LocalDateTime? = null
+
+    fun overwriteWith(race: Race) {
+        name = race.name
+        location = race.location
+        startAt = race.startAt
+        imageUrl = race.imageUrl
+        registrationStartDate = race.registrationStartDate
+        registrationEndDate = race.registrationEndDate
+    }
+
+    companion object {
+        const val UQ_RACE_SOURCE_SOURCE_ID = "uq_race_source_source_id"
+    }
 }

@@ -7,6 +7,7 @@ import software.amazon.awssdk.auth.credentials.AwsBasicCredentials
 import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider
 import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider
+import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient
 import software.amazon.awssdk.regions.Region
 import software.amazon.awssdk.services.s3.S3Client
 import software.amazon.awssdk.services.s3.S3Configuration
@@ -34,6 +35,7 @@ class S3Config(
     @Bean
     fun s3Client(): S3Client =
         S3Client.builder()
+            .httpClient(UrlConnectionHttpClient.create())
             .region(region)
             .credentialsProvider(credentialsProvider)
             .serviceConfiguration(s3Configuration)

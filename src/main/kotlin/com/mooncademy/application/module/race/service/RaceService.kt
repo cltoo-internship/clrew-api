@@ -1,21 +1,47 @@
 package com.mooncademy.application.module.race.service
 
 import com.mooncademy.application.module.community.bo.CommunityBo
+import com.mooncademy.application.module.race.dto.RaceDetailResponse
+import com.mooncademy.application.module.race.dto.RaceSummaryResponse
 import com.mooncademy.application.module.race.entity.Race
+import com.mooncademy.application.module.race.exception.RaceException
 import com.mooncademy.application.module.race.repository.RaceRepository
+import com.mooncademy.application.util.DateTimeUtils
+import org.springframework.data.domain.Page
+import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import java.time.LocalDateTime
+import java.time.LocalDate
 
 @Service
 class RaceService(
     private val raceRepository: RaceRepository,
     private val communityBo: CommunityBo,
 ) {
+    @Transactional(readOnly = true)
+    fun getRaces(keyword: String?, pageable: Pageable): Page<RaceSummaryResponse> =
+        raceRepository.findUpcomingRaceSummaries(
+            keyword?.trim()?.takeIf { it.isNotEmpty() },
+            LocalDate.now(DateTimeUtils.SEOUL_ZONE),
+            pageable,
+        )
+
+    @Transactional(readOnly = true)
+    fun getRace(raceId: Long): RaceDetailResponse =
+        raceRepository.findActiveRaceDetail(raceId) ?: throw RaceException.RaceNotFoundException()
+
     @Transactional
-    fun createRace(name: String, location: String, startAt: LocalDateTime): Long {
-        val raceId = raceRepository.saveRace(Race(name = name.trim(), location = location.trim(), startAt = startAt)).id!!
-        communityBo.createCommunity(raceId)
-        return raceId
+    fun upsertRace(fetchedRace: Race) {
+        val existingRace = raceRepository.findRaceBySourceAndSourceId(
+            checkNotNull(fetchedRace.source),
+            checkNotNull(fetchedRace.sourceId),
+        )
+
+        if (existingRace == null) {
+            val raceId = raceRepository.saveRace(fetchedRace).id!!
+            communityBo.createCommunity(raceId)
+        } else {
+            existingRace.overwriteWith(fetchedRace)
+        }
     }
 }
