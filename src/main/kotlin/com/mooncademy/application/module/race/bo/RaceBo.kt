@@ -16,4 +16,7 @@ class RaceBo(
     fun saveRaceInterestsIgnoringDuplicate(memberId: Long, raceIds: List<Long>) {
         raceIds.forEach { raceInterestRepository.saveRaceInterestIgnoringDuplicate(memberId, it) }
     }
+
+    fun findRaceChallengeInfoIncludingDeleted(raceId: Long): RaceChallengeInfo? =
+        raceRepository.findRaceChallengeInfoIncludingDeleted(raceId)
 }

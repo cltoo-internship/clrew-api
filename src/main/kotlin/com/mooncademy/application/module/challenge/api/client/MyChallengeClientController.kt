@@ -3,6 +3,7 @@ package com.mooncademy.application.module.challenge.api.client
 import com.mooncademy.application.module.auth.dto.AuthenticatedMember
 import com.mooncademy.application.module.challenge.dto.CertifiableWeekResponse
 import com.mooncademy.application.module.challenge.dto.MyCertifiedRacesResponse
+import com.mooncademy.application.module.challenge.dto.MyRaceCertificationsResponse
 import com.mooncademy.application.module.challenge.message.ChallengeMessage
 import com.mooncademy.application.module.challenge.service.CertificationService
 import com.mooncademy.application.module.challenge.service.MyChallengeService
@@ -12,6 +13,7 @@ import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.validation.annotation.Validated
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
@@ -40,5 +42,15 @@ class MyChallengeClientController(
         ApiResponseUtil.readSuccess(
             data = certificationService.getCertifiableRaces(authenticatedMember.memberId, includeRaceId),
             message = ChallengeMessage.GET_CERTIFIABLE_RACES_SUCCESS,
+        )
+
+    @GetMapping("/certified-races/{raceId}/certifications")
+    fun getMyRaceCertifications(
+        @AuthenticationPrincipal authenticatedMember: AuthenticatedMember,
+        @PathVariable raceId: Long,
+    ): ResponseEntity<ApiResponse<MyRaceCertificationsResponse>> =
+        ApiResponseUtil.readSuccess(
+            data = myChallengeService.getMyRaceCertifications(authenticatedMember.memberId, raceId),
+            message = ChallengeMessage.GET_MY_RACE_CERTIFICATIONS_SUCCESS,
         )
 }

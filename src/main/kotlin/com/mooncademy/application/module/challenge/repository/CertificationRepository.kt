@@ -7,6 +7,8 @@ import org.springframework.stereotype.Component
 class CertificationRepository(
     private val certificationJpaRepository: CertificationJpaRepository,
 ) {
+    fun findCertifications(ids: List<Long>): List<Certification> = certificationJpaRepository.findAllById(ids)
+
     fun saveCertification(certification: Certification): Certification =
         certificationJpaRepository.save(certification)
 }

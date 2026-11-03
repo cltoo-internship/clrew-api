@@ -16,6 +16,9 @@ class CertificationRaceRepository(
     fun findMyCertificationRaces(memberId: Long): List<CertificationRace> =
         certificationRaceJpaRepository.findAllByMemberId(memberId)
 
+    fun findMyCertificationRacesInRace(memberId: Long, raceId: Long): List<CertificationRace> =
+        certificationRaceJpaRepository.findAllByMemberIdAndRaceId(memberId, raceId)
+
     fun findMyCertificationRacesInWeek(memberId: Long, raceIds: List<Long>, weekNumber: Int): List<CertificationRace> =
         certificationRaceJpaRepository.findAllByMemberIdAndRaceIdInAndWeekNumber(memberId, raceIds, weekNumber)
 

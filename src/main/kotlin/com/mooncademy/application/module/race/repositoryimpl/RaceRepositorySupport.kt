@@ -80,4 +80,10 @@ class RaceRepositorySupport(
             .where(race.id.`in`(raceIds), race.deletedAt.isNull)
             .orderBy(race.startAt.asc(), race.id.asc())
             .fetch()
+
+    fun findRaceChallengeInfoIncludingDeleted(raceId: Long): RaceChallengeInfo? =
+        queryFactory.select(QRaceChallengeInfo(race.id, race.name, race.startAt))
+            .from(race)
+            .where(race.id.eq(raceId))
+            .fetchOne()
 }

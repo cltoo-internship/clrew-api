@@ -4,4 +4,5 @@ object ChallengeMessage {
     const val CREATE_CERTIFICATION_SUCCESS = "러닝 인증을 등록했습니다."
     const val GET_CERTIFIABLE_RACES_SUCCESS = "인증 가능한 챌린지를 조회했습니다."
     const val GET_MY_CERTIFIED_RACES_SUCCESS = "내 챌린지 인증 내역을 조회했습니다."
+    const val GET_MY_RACE_CERTIFICATIONS_SUCCESS = "대회별 내 인증 기록을 조회했습니다."
 }

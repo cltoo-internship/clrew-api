@@ -30,4 +30,13 @@ class MediaBo(
 
         return media.id!!
     }
+
+    /** mediaId 별 접근 URL. 없거나 삭제된 media 는 결과에 없다. */
+    fun findAccessUrlByMediaId(mediaIds: List<Long>): Map<Long, String> {
+        if (mediaIds.isEmpty()) {
+            return emptyMap()
+        }
+        return mediaRepository.findActiveMedias(mediaIds)
+            .associate { it.id!! to mediaStorage.createAccessUrl(it.storageKey) }
+    }
 }

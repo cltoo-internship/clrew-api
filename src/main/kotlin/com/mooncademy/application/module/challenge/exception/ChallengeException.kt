@@ -35,4 +35,8 @@ sealed class ChallengeException(
     class WeekAlreadyAchievedException(
         message: String = "이번 주 목표를 이미 달성한 챌린지가 있어요.",
     ) : ChallengeException(HttpStatus.CONFLICT, message, errorCode = ErrorCode.E005)
+
+    class CertifiedRaceNotFoundException(
+        message: String = "이 대회에 인증한 기록이 없어요.",
+    ) : ChallengeException(HttpStatus.NOT_FOUND, message)
 }
