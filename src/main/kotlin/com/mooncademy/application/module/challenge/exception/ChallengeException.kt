@@ -39,4 +39,8 @@ sealed class ChallengeException(
     class CertifiedRaceNotFoundException(
         message: String = "이 대회에 인증한 기록이 없어요.",
     ) : ChallengeException(HttpStatus.NOT_FOUND, message)
+
+    class CertificationNotFoundException(
+        message: String = "인증을 찾을 수 없어요.",
+    ) : ChallengeException(HttpStatus.NOT_FOUND, message)
 }

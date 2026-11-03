@@ -2,6 +2,7 @@ package com.mooncademy.application.module.challenge.api.client
 
 import com.mooncademy.application.module.auth.dto.AuthenticatedMember
 import com.mooncademy.application.module.challenge.dto.CertifiableWeekResponse
+import com.mooncademy.application.module.challenge.dto.MyCertificationResponse
 import com.mooncademy.application.module.challenge.dto.MyCertifiedRacesResponse
 import com.mooncademy.application.module.challenge.dto.MyRaceCertificationsResponse
 import com.mooncademy.application.module.challenge.message.ChallengeMessage
@@ -52,5 +53,15 @@ class MyChallengeClientController(
         ApiResponseUtil.readSuccess(
             data = myChallengeService.getMyRaceCertifications(authenticatedMember.memberId, raceId),
             message = ChallengeMessage.GET_MY_RACE_CERTIFICATIONS_SUCCESS,
+        )
+
+    @GetMapping("/certifications/{certificationId}")
+    fun getMyCertification(
+        @AuthenticationPrincipal authenticatedMember: AuthenticatedMember,
+        @PathVariable certificationId: Long,
+    ): ResponseEntity<ApiResponse<MyCertificationResponse>> =
+        ApiResponseUtil.readSuccess(
+            data = myChallengeService.getMyCertification(authenticatedMember.memberId, certificationId),
+            message = ChallengeMessage.GET_MY_CERTIFICATION_SUCCESS,
         )
 }

@@ -77,6 +77,16 @@ class MyChallengeService(
         )
     }
 
+    /** 본인 인증만 돌려준다. 다른 회원의 인증은 없는 인증과 같게 404 로 응답한다. */
+    @Transactional(readOnly = true)
+    fun getMyCertification(memberId: Long, certificationId: Long): MyCertificationResponse {
+        val certification = certificationRepository.findMyCertification(memberId, certificationId)
+            ?: throw ChallengeException.CertificationNotFoundException()
+        val imageUrlByMediaId = mediaBo.findAccessUrlByMediaId(listOfNotNull(certification.mediaId))
+
+        return toMyCertificationResponse(certification, imageUrlByMediaId)
+    }
+
     private fun toMyCertificationWeekResponse(
         weekNumber: Int,
         certificationRacesInWeek: List<CertificationRace>,

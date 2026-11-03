@@ -11,4 +11,7 @@ class CertificationRepository(
 
     fun saveCertification(certification: Certification): Certification =
         certificationJpaRepository.save(certification)
+
+    fun findMyCertification(memberId: Long, certificationId: Long): Certification? =
+        certificationJpaRepository.findByIdAndMemberId(certificationId, memberId)
 }
