@@ -19,8 +19,8 @@ class MemberInterestKeywordRepository(
         )
     }
 
-    fun deleteMemberInterestKeywords(memberId: Long, keywords: Collection<RunningKeyword>) {
+    fun deleteInterestKeywordsOfMember(memberId: Long, keywords: Collection<RunningKeyword>) {
         if (keywords.isEmpty()) return
-        memberInterestKeywordJpaRepository.deleteMemberInterestKeywords(memberId, keywords)
+        memberInterestKeywordJpaRepository.deleteInterestKeywordsOfMember(memberId, keywords)
     }
 }

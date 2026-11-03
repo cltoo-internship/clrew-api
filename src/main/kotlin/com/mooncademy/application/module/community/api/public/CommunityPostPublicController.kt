@@ -26,7 +26,7 @@ class CommunityPostPublicController(
     private val communityPostService: CommunityPostService,
 ) {
     @GetMapping
-    fun getCommunityPosts(
+    fun searchCommunityPosts(
         @PathVariable communityId: Long,
         @RequestParam(required = false) communityPostCategoryId: Long?,
         @RequestParam(required = false) @Size(max = 100) keyword: String?,
@@ -34,7 +34,7 @@ class CommunityPostPublicController(
         @RequestParam(defaultValue = "20") @Min(1) @Max(50) size: Int,
     ): ResponseEntity<ApiResponse<Page<CommunityPostSummaryResponse>>> =
         ApiResponseUtil.readSuccess(
-            data = communityPostService.getCommunityPosts(
+            data = communityPostService.searchCommunityPosts(
                 communityId,
                 communityPostCategoryId,
                 keyword,
@@ -44,12 +44,12 @@ class CommunityPostPublicController(
         )
 
     @GetMapping("/{communityPostId}")
-    fun getCommunityPost(
+    fun getCommunityPostDetail(
         @PathVariable communityId: Long,
         @PathVariable communityPostId: Long,
     ): ResponseEntity<ApiResponse<CommunityPostDetailResponse>> =
         ApiResponseUtil.readSuccess(
-            data = communityPostService.getCommunityPost(communityId, communityPostId),
+            data = communityPostService.getCommunityPostDetailAndIncreaseViewCount(communityId, communityPostId),
             message = CommunityMessage.GET_COMMUNITY_POST_SUCCESS,
         )
 }

@@ -10,19 +10,19 @@ import jakarta.persistence.Index
 import jakarta.persistence.Table
 import jakarta.persistence.UniqueConstraint
 
-/** 관심 이벤트: 회원이 관심 등록한 대회 */
+/** 관심 이벤트: 회원이 북마크한 대회 */
 @Entity
 @Table(
-    name = "race_interest",
+    name = "race_bookmark",
     uniqueConstraints = [
         UniqueConstraint(
-            name = RaceInterest.UQ_RACE_INTEREST_MEMBER_ID_RACE_ID,
+            name = RaceBookmark.UQ_RACE_BOOKMARK_MEMBER_ID_RACE_ID,
             columnNames = ["member_id", "race_id"],
         ),
     ],
-    indexes = [Index(name = "idx_race_interest_race_id", columnList = "race_id")],
+    indexes = [Index(name = "idx_race_bookmark_race_id", columnList = "race_id")],
 )
-class RaceInterest(
+class RaceBookmark(
     @Column(name = "member_id")
     var memberId: Long,
     @Column(name = "race_id")
@@ -34,6 +34,6 @@ class RaceInterest(
     var id: Long? = null
 
     companion object {
-        const val UQ_RACE_INTEREST_MEMBER_ID_RACE_ID = "uq_race_interest_member_id_race_id"
+        const val UQ_RACE_BOOKMARK_MEMBER_ID_RACE_ID = "uq_race_bookmark_member_id_race_id"
     }
 }

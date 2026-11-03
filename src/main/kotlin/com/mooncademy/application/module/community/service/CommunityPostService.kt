@@ -30,7 +30,7 @@ class CommunityPostService(
     private val mediaBo: MediaBo,
 ) {
     @Transactional(readOnly = true)
-    fun getCommunityPosts(
+    fun searchCommunityPosts(
         communityId: Long,
         communityPostCategoryId: Long?,
         keyword: String?,
@@ -47,7 +47,7 @@ class CommunityPostService(
 
     /** 상세 조회마다 조회수를 1 올린다 (같은 사람의 재조회도 센다). */
     @Transactional
-    fun getCommunityPost(communityId: Long, communityPostId: Long): CommunityPostDetailResponse {
+    fun getCommunityPostDetailAndIncreaseViewCount(communityId: Long, communityPostId: Long): CommunityPostDetailResponse {
         communityRepository.validateActiveCommunity(communityId)
         if (!communityPostRepository.increaseCommunityPostViewCount(communityId, communityPostId)) {
             throw CommunityException.CommunityPostNotFoundException()

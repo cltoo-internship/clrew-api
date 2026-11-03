@@ -29,7 +29,7 @@ interface MemberInterestKeywordJpaRepository : JpaRepository<MemberInterestKeywo
 
     @Modifying
     @Query("delete from MemberInterestKeyword mik where mik.memberId = :memberId and mik.keyword in :keywords")
-    fun deleteMemberInterestKeywords(
+    fun deleteInterestKeywordsOfMember(
         @Param("memberId") memberId: Long,
         @Param("keywords") keywords: Collection<RunningKeyword>,
     ): Int

@@ -21,7 +21,7 @@ class CommunityPostRepositorySupport(
     private val queryFactory: JPAQueryFactory,
 ) {
     // 페이지 크기만큼의 행에만 붙는 스칼라 서브쿼리라 조인 + group by 대신 쓴다.
-    private fun activeCommentCount() =
+    private fun countActiveCommentsOfPost() =
         JPAExpressions
             .select(communityComment.count())
             .from(communityComment)
@@ -65,7 +65,7 @@ class CommunityPostRepositorySupport(
                     communityPost.memberId,
                     member.name,
                     communityPost.viewCount,
-                    activeCommentCount(),
+                    countActiveCommentsOfPost(),
                     communityPost.createdAt,
                 ),
             )
@@ -102,7 +102,7 @@ class CommunityPostRepositorySupport(
                     communityPost.memberId,
                     member.name,
                     communityPost.viewCount,
-                    activeCommentCount(),
+                    countActiveCommentsOfPost(),
                     communityPost.createdAt,
                     communityPost.updatedAt,
                 ),

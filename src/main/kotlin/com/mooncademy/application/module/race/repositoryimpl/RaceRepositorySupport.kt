@@ -7,6 +7,10 @@ import com.mooncademy.application.module.race.dto.QRaceSummaryResponse
 import com.mooncademy.application.module.race.dto.RaceDetailResponse
 import com.mooncademy.application.module.race.dto.RaceSummaryResponse
 import com.mooncademy.application.module.race.entity.QRace.race
+import com.mooncademy.application.module.race.entity.QRaceBookmark.raceBookmark
+import com.querydsl.core.types.dsl.Expressions
+import com.querydsl.core.types.dsl.NumberExpression
+import com.querydsl.jpa.JPAExpressions
 import com.querydsl.jpa.impl.JPAQueryFactory
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
@@ -34,6 +38,7 @@ class RaceRepositorySupport(
                     race.imageUrl,
                     race.registrationStartDate,
                     race.registrationEndDate,
+                    countBookmarkedMembersOfRace(),
                 ),
             )
             .from(race)
@@ -63,6 +68,7 @@ class RaceRepositorySupport(
                     race.imageUrl,
                     race.registrationStartDate,
                     race.registrationEndDate,
+                    countBookmarkedMembersOfRace(),
                     community.id,
                 ),
             )
@@ -70,6 +76,11 @@ class RaceRepositorySupport(
             .join(community).on(community.raceId.eq(race.id))
             .where(race.id.eq(raceId), race.deletedAt.isNull)
             .fetchOne()
+
+    private fun countBookmarkedMembersOfRace(): NumberExpression<Long> =
+        Expressions.asNumber(
+            JPAExpressions.select(raceBookmark.count()).from(raceBookmark).where(raceBookmark.raceId.eq(race.id)),
+        )
 
     fun countActiveRacesByIds(raceIds: Collection<Long>): Long =
         queryFactory

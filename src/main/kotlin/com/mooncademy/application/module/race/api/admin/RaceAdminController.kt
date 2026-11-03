@@ -16,6 +16,6 @@ class RaceAdminController(
     private val raceFetchService: RaceFetchService,
 ) {
     @PostMapping("/fetch")
-    fun fetchRaces(): ResponseEntity<ApiResponse<RaceFetchResponse>> =
-        ApiResponseUtil.success(message = RaceMessage.FETCH_RACES_SUCCESS, data = raceFetchService.fetchRaces())
+    fun fetchAndSaveRaces(): ResponseEntity<ApiResponse<RaceFetchResponse>> =
+        ApiResponseUtil.success(message = RaceMessage.FETCH_RACES_SUCCESS, data = raceFetchService.fetchAndSaveRaces())
 }

@@ -19,7 +19,7 @@ class RaceService(
     private val communityBo: CommunityBo,
 ) {
     @Transactional(readOnly = true)
-    fun getRaces(keyword: String?, pageable: Pageable): Page<RaceSummaryResponse> =
+    fun getUpcomingRaces(keyword: String?, pageable: Pageable): Page<RaceSummaryResponse> =
         raceRepository.findUpcomingRaceSummaries(
             keyword?.trim()?.takeIf { it.isNotEmpty() },
             LocalDate.now(DateTimeUtils.SEOUL_ZONE),
@@ -27,7 +27,7 @@ class RaceService(
         )
 
     @Transactional(readOnly = true)
-    fun getRace(raceId: Long): RaceDetailResponse =
+    fun getRaceDetail(raceId: Long): RaceDetailResponse =
         raceRepository.findActiveRaceDetail(raceId) ?: throw RaceException.RaceNotFoundException()
 
     @Transactional

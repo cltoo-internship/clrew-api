@@ -14,6 +14,7 @@ data class RaceSummaryResponse @QueryProjection constructor(
     val imageUrl: String?,
     val registrationStartDate: LocalDate?,
     val registrationEndDate: LocalDate?,
+    val bookmarkedMemberCount: Long,
 ) {
     val registrationStatus: RaceRegistrationStatus =
         RaceRegistrationStatus.of(registrationStartDate, registrationEndDate, startAt, LocalDate.now(DateTimeUtils.SEOUL_ZONE))

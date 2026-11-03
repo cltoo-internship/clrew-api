@@ -7,7 +7,7 @@ import com.mooncademy.application.module.member.dto.OnboardingRequest
 import com.mooncademy.application.module.member.exception.MemberException
 import com.mooncademy.application.module.member.repository.MemberInterestKeywordRepository
 import com.mooncademy.application.module.member.repository.MemberRepository
-import com.mooncademy.application.module.race.bo.RaceInterestBo
+import com.mooncademy.application.module.race.bo.RaceBookmarkBo
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -15,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional
 class MemberService(
     private val memberRepository: MemberRepository,
     private val memberInterestKeywordRepository: MemberInterestKeywordRepository,
-    private val raceInterestBo: RaceInterestBo,
+    private val raceBookmarkBo: RaceBookmarkBo,
 ) {
     @Transactional(readOnly = true)
     fun getMyProfile(memberId: Long): MyProfileResponse =
@@ -36,11 +36,11 @@ class MemberService(
 
         val keywords = request.interestKeywords.toSet()
         val existingKeywords = memberInterestKeywordRepository.findKeywordsByMemberId(memberId).toSet()
-        memberInterestKeywordRepository.deleteMemberInterestKeywords(memberId, existingKeywords - keywords)
+        memberInterestKeywordRepository.deleteInterestKeywordsOfMember(memberId, existingKeywords - keywords)
         (keywords - existingKeywords).forEach {
             memberInterestKeywordRepository.saveMemberInterestKeywordIgnoringDuplicate(memberId, it)
         }
 
-        raceInterestBo.addRaceInterests(memberId, request.interestRaceIds.toSet())
+        raceBookmarkBo.bookmarkRacesForMember(memberId, request.bookmarkedRaceIds.toSet())
     }
 }
