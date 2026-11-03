@@ -1,10 +1,13 @@
 package com.mooncademy.application.module.challenge.service
 
+import com.mooncademy.application.module.challenge.bo.CertificationReactionBo
 import com.mooncademy.application.module.challenge.bo.ChallengeSchedule
 import com.mooncademy.application.module.challenge.dto.CertificationCardDesign
+import com.mooncademy.application.module.challenge.dto.CertificationReactionResponse
 import com.mooncademy.application.module.challenge.dto.MyCertificationResponse
 import com.mooncademy.application.module.challenge.dto.MyCertificationWeekResponse
 import com.mooncademy.application.module.challenge.dto.MyCertifiedRacesResponse
+import com.mooncademy.application.module.challenge.dto.MyChallengeRaceResponse
 import com.mooncademy.application.module.challenge.dto.MyRaceCertificationsResponse
 import com.mooncademy.application.module.challenge.entity.Certification
 import com.mooncademy.application.module.challenge.entity.CertificationRace
@@ -14,6 +17,7 @@ import com.mooncademy.application.module.challenge.repository.CertificationRaceR
 import com.mooncademy.application.module.challenge.repository.CertificationRepository
 import com.mooncademy.application.module.media.bo.MediaBo
 import com.mooncademy.application.module.race.bo.RaceBo
+import com.mooncademy.application.module.race.dto.RaceChallengeInfo
 import com.mooncademy.application.module.race.exception.RaceException
 import com.mooncademy.application.util.DateTimeUtils
 import com.mooncademy.application.util.DistanceUtils
@@ -25,6 +29,7 @@ import java.time.LocalDate
 class MyChallengeService(
     private val certificationRepository: CertificationRepository,
     private val certificationRaceRepository: CertificationRaceRepository,
+    private val certificationReactionBo: CertificationReactionBo,
     private val raceBo: RaceBo,
     private val mediaBo: MediaBo,
 ) {
@@ -56,11 +61,19 @@ class MyChallengeService(
             .findCertifications(myCertificationRaces.map { it.certificationId })
             .associateBy { it.id!! }
         val imageUrlByMediaId = mediaBo.findAccessUrlByMediaId(certificationById.values.mapNotNull { it.mediaId })
+        val reactionsByCertificationId =
+            certificationReactionBo.findReactionsByCertificationId(certificationById.keys.toList(), memberId)
         val weeks = myCertificationRaces
             .groupBy { it.weekNumber }
             .toSortedMap(reverseOrder())
             .map { (weekNumber, certificationRacesInWeek) ->
-                toMyCertificationWeekResponse(weekNumber, certificationRacesInWeek, certificationById, imageUrlByMediaId)
+                toMyCertificationWeekResponse(
+                    weekNumber,
+                    certificationRacesInWeek,
+                    certificationById,
+                    imageUrlByMediaId,
+                    reactionsByCertificationId,
+                )
             }
         val today = LocalDate.now(DateTimeUtils.SEOUL_ZONE)
 
@@ -83,8 +96,51 @@ class MyChallengeService(
         val certification = certificationRepository.findMyCertification(memberId, certificationId)
             ?: throw ChallengeException.CertificationNotFoundException()
         val imageUrlByMediaId = mediaBo.findAccessUrlByMediaId(listOfNotNull(certification.mediaId))
+        val reactionsByCertificationId =
+            certificationReactionBo.findReactionsByCertificationId(listOf(certificationId), memberId)
 
-        return toMyCertificationResponse(certification, imageUrlByMediaId)
+        return toMyCertificationResponse(certification, imageUrlByMediaId, reactionsByCertificationId)
+    }
+
+    /** 인증한 적 있고 아직 끝나지 않은 대회. raceBo.findActiveRaceChallengeInfos 가 대회일 순으로 돌려준다. */
+    @Transactional(readOnly = true)
+    fun getMyChallengeRaces(memberId: Long): List<MyChallengeRaceResponse> {
+        val myCertificationRacesByRaceId = certificationRaceRepository.findMyCertificationRaces(memberId)
+            .groupBy { it.raceId }
+        if (myCertificationRacesByRaceId.isEmpty()) {
+            return emptyList()
+        }
+
+        val today = LocalDate.now(DateTimeUtils.SEOUL_ZONE)
+        return raceBo.findActiveRaceChallengeInfos(myCertificationRacesByRaceId.keys.toList())
+            .filter { !it.startAt.toLocalDate().isBefore(today) }
+            .map { toMyChallengeRaceResponse(it, myCertificationRacesByRaceId.getValue(it.id), today) }
+    }
+
+    private fun toMyChallengeRaceResponse(
+        race: RaceChallengeInfo,
+        myCertificationRaces: List<CertificationRace>,
+        today: LocalDate,
+    ): MyChallengeRaceResponse {
+        val raceDate = race.startAt.toLocalDate()
+        val currentWeekNumber = ChallengeSchedule.findWeekNumber(raceDate, today)
+        val mission = currentWeekNumber?.let { ChallengeMission.ofWeekNumber(it) }
+        val myCertificationCountInWeek = myCertificationRaces.count { it.weekNumber == currentWeekNumber }
+        val certifiedTodayByMe = myCertificationRaces.any { it.runDate == today }
+        val weekAchievedByMe = mission != null && myCertificationCountInWeek >= mission.requiredCount
+
+        return MyChallengeRaceResponse(
+            raceId = race.id,
+            name = race.name,
+            startAt = race.startAt,
+            currentWeekNumber = currentWeekNumber,
+            missionTitle = mission?.title,
+            certifiedTodayByMe = certifiedTodayByMe,
+            weekAchievedByMe = weekAchievedByMe,
+            certifiableToday = ChallengeSchedule.findCertifiableWeekNumber(raceDate, today) != null &&
+                !certifiedTodayByMe &&
+                !weekAchievedByMe,
+        )
     }
 
     private fun toMyCertificationWeekResponse(
@@ -92,6 +148,7 @@ class MyChallengeService(
         certificationRacesInWeek: List<CertificationRace>,
         certificationById: Map<Long, Certification>,
         imageUrlByMediaId: Map<Long, String>,
+        reactionsByCertificationId: Map<Long, List<CertificationReactionResponse>>,
     ): MyCertificationWeekResponse {
         val mission = ChallengeMission.ofWeekNumber(weekNumber)
         return MyCertificationWeekResponse(
@@ -103,16 +160,24 @@ class MyChallengeService(
             // certification id 가 클수록 나중에 인증한 기록이다
             certifications = certificationRacesInWeek
                 .sortedByDescending { it.certificationId }
-                .map { toMyCertificationResponse(certificationById.getValue(it.certificationId), imageUrlByMediaId) },
+                .map {
+                    toMyCertificationResponse(
+                        certificationById.getValue(it.certificationId),
+                        imageUrlByMediaId,
+                        reactionsByCertificationId,
+                    )
+                },
         )
     }
 
     private fun toMyCertificationResponse(
         certification: Certification,
         imageUrlByMediaId: Map<Long, String>,
-    ): MyCertificationResponse =
-        MyCertificationResponse(
-            id = certification.id!!,
+        reactionsByCertificationId: Map<Long, List<CertificationReactionResponse>>,
+    ): MyCertificationResponse {
+        val certificationId = certification.id!!
+        return MyCertificationResponse(
+            id = certificationId,
             imageUrl = certification.mediaId?.let { imageUrlByMediaId[it] },
             card = CertificationCardDesign(
                 template = certification.cardTemplate,
@@ -123,5 +188,7 @@ class MyChallengeService(
             runDate = certification.runDate,
             distanceKm = DistanceUtils.toDistanceKm(certification.distanceM),
             durationSeconds = certification.durationSec,
+            reactions = reactionsByCertificationId[certificationId].orEmpty(),
         )
+    }
 }

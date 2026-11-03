@@ -4,6 +4,7 @@ import com.mooncademy.application.module.auth.dto.AuthenticatedMember
 import com.mooncademy.application.module.challenge.dto.CertifiableWeekResponse
 import com.mooncademy.application.module.challenge.dto.MyCertificationResponse
 import com.mooncademy.application.module.challenge.dto.MyCertifiedRacesResponse
+import com.mooncademy.application.module.challenge.dto.MyChallengeRaceResponse
 import com.mooncademy.application.module.challenge.dto.MyRaceCertificationsResponse
 import com.mooncademy.application.module.challenge.message.ChallengeMessage
 import com.mooncademy.application.module.challenge.service.CertificationService
@@ -63,5 +64,14 @@ class MyChallengeClientController(
         ApiResponseUtil.readSuccess(
             data = myChallengeService.getMyCertification(authenticatedMember.memberId, certificationId),
             message = ChallengeMessage.GET_MY_CERTIFICATION_SUCCESS,
+        )
+
+    @GetMapping("/challenge-races")
+    fun getMyChallengeRaces(
+        @AuthenticationPrincipal authenticatedMember: AuthenticatedMember,
+    ): ResponseEntity<ApiResponse<List<MyChallengeRaceResponse>>> =
+        ApiResponseUtil.readSuccess(
+            data = myChallengeService.getMyChallengeRaces(authenticatedMember.memberId),
+            message = ChallengeMessage.GET_MY_CHALLENGE_RACES_SUCCESS,
         )
 }
