@@ -35,4 +35,6 @@ class RaceRepository(
         raceRepositorySupport.findUpcomingRaceSummaries(keyword, today, pageable)
 
     fun findActiveRaceDetail(raceId: Long): RaceDetailResponse? = raceRepositorySupport.findActiveRaceDetail(raceId)
+
+    fun countActiveRacesByIds(raceIds: Collection<Long>): Long = raceRepositorySupport.countActiveRacesByIds(raceIds)
 }

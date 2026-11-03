@@ -19,4 +19,9 @@ sealed class MemberException(
         message: String = "이미 가입된 이메일입니다.",
         cause: Throwable? = null,
     ) : MemberException(HttpStatus.CONFLICT, message, cause)
+
+    class MemberDuplicateNameException(
+        message: String = "이미 사용 중인 닉네임입니다.",
+        cause: Throwable? = null,
+    ) : MemberException(HttpStatus.CONFLICT, message, cause)
 }

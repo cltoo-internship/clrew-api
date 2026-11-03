@@ -70,4 +70,11 @@ class RaceRepositorySupport(
             .join(community).on(community.raceId.eq(race.id))
             .where(race.id.eq(raceId), race.deletedAt.isNull)
             .fetchOne()
+
+    fun countActiveRacesByIds(raceIds: Collection<Long>): Long =
+        queryFactory
+            .select(race.count())
+            .from(race)
+            .where(race.id.`in`(raceIds), race.deletedAt.isNull)
+            .fetchOne() ?: 0L
 }
