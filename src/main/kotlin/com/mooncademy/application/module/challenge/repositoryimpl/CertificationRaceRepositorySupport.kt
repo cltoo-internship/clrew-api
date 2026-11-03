@@ -63,4 +63,18 @@ class CertificationRaceRepositorySupport(
 
         return CustomPageImpl(content, pageable, total)
     }
+
+    /** 여러 대회를 함께 인증해도 1건만 나오도록 certification_id 로 묶는다. id 가 클수록 최신이다. */
+    fun findLatestCertificationIds(raceIds: List<Long>, excludedMemberId: Long?, limit: Long): List<Long> =
+        queryFactory
+            .select(certificationRace.certificationId)
+            .from(certificationRace)
+            .where(
+                certificationRace.raceId.`in`(raceIds),
+                excludedMemberId?.let { certificationRace.memberId.ne(it) },
+            )
+            .groupBy(certificationRace.certificationId)
+            .orderBy(certificationRace.certificationId.desc())
+            .limit(limit)
+            .fetch()
 }

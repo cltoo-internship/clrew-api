@@ -40,6 +40,9 @@ class RaceRepository(
     fun findActiveRaceChallengeInfos(raceIds: List<Long>): List<RaceChallengeInfo> =
         raceRepositorySupport.findActiveRaceChallengeInfos(raceIds)
 
+    fun findUpcomingRaceChallengeInfos(today: LocalDate): List<RaceChallengeInfo> =
+        raceRepositorySupport.findUpcomingRaceChallengeInfos(today)
+
     fun findRaceChallengeInfoIncludingDeleted(raceId: Long): RaceChallengeInfo? =
         raceRepositorySupport.findRaceChallengeInfoIncludingDeleted(raceId)
 }

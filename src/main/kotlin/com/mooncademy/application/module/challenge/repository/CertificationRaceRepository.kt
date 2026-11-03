@@ -41,6 +41,12 @@ class CertificationRaceRepository(
     fun findRaceCertificationIds(raceId: Long, pageable: Pageable): Page<Long> =
         certificationRaceRepositorySupport.findRaceCertificationIds(raceId, pageable)
 
+    fun findLatestCertificationIds(raceIds: List<Long>, excludedMemberId: Long?, limit: Long): List<Long> =
+        certificationRaceRepositorySupport.findLatestCertificationIds(raceIds, excludedMemberId, limit)
+
+    fun findCertificationRaces(certificationIds: List<Long>): List<CertificationRace> =
+        certificationRaceJpaRepository.findAllByCertificationIdIn(certificationIds)
+
     /**
      * 동시 요청 예: 1번 트랜잭션이 (race_id, member_id, run_date) 를 insert 하고 커밋 →
      * certificationValidator.validateRemainingCertification 을 이미 통과한 2번 트랜잭션이 같은 키를 insert 하다

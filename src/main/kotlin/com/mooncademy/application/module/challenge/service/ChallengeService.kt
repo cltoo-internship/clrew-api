@@ -7,6 +7,7 @@ import com.mooncademy.application.module.challenge.dto.CertificationFeedResponse
 import com.mooncademy.application.module.challenge.dto.ChallengePreviousWeekResponse
 import com.mooncademy.application.module.challenge.dto.ChallengeSummaryResponse
 import com.mooncademy.application.module.challenge.dto.ChallengeWeekResponse
+import com.mooncademy.application.module.challenge.dto.HomeCertificationFeedResponse
 import com.mooncademy.application.module.challenge.enums.ChallengeMission
 import com.mooncademy.application.module.challenge.repository.CertificationRaceRepository
 import com.mooncademy.application.module.race.bo.RaceBo
@@ -60,6 +61,52 @@ class ChallengeService(
         )
 
         return CustomPageImpl(certificationFeeds, pageable, certificationIdPage.totalElements)
+    }
+
+    /** 참여 중인 챌린지가 있으면 그 대회들, 없으면 아직 끝나지 않은 대회 전체의 최신 인증을 내려 준다. 내 인증은 뺀다. */
+    @Transactional(readOnly = true)
+    fun getHomeCertificationFeed(memberId: Long?): HomeCertificationFeedResponse {
+        val today = LocalDate.now(DateTimeUtils.SEOUL_ZONE)
+        val myChallengeRaces = memberId?.let { findMyChallengeRaces(it, today) }.orEmpty()
+        val targetRaces = myChallengeRaces.ifEmpty { raceBo.findUpcomingRaceChallengeInfos(today) }
+
+        return HomeCertificationFeedResponse(
+            personalized = myChallengeRaces.isNotEmpty(),
+            certifications = findLatestCertificationFeeds(targetRaces, memberId),
+        )
+    }
+
+    private fun findMyChallengeRaces(memberId: Long, today: LocalDate): List<RaceChallengeInfo> {
+        val raceIds = certificationRaceRepository.findMyCertificationRaces(memberId).map { it.raceId }.distinct()
+        if (raceIds.isEmpty()) {
+            return emptyList()
+        }
+        return raceBo.findActiveRaceChallengeInfos(raceIds).filter { !it.startAt.toLocalDate().isBefore(today) }
+    }
+
+    private fun findLatestCertificationFeeds(
+        targetRaces: List<RaceChallengeInfo>,
+        memberId: Long?,
+    ): List<CertificationFeedResponse> {
+        if (targetRaces.isEmpty()) {
+            return emptyList()
+        }
+
+        val certificationIds = certificationRaceRepository
+            .findLatestCertificationIds(targetRaces.map { it.id }, memberId, HOME_FEED_SIZE)
+        if (certificationIds.isEmpty()) {
+            return emptyList()
+        }
+
+        val raceIdsByCertificationId = certificationRaceRepository.findCertificationRaces(certificationIds)
+            .groupBy(keySelector = { it.certificationId }, valueTransform = { it.raceId })
+        // targetRaces 가 대회일 순이라, 여러 대회를 함께 인증한 카드는 대회일이 가장 가까운 대회로 표시된다
+        val raceByCertificationId = certificationIds.associateWith { certificationId ->
+            val raceIds = raceIdsByCertificationId.getValue(certificationId)
+            targetRaces.first { it.id in raceIds }
+        }
+
+        return certificationFeedBo.findCertificationFeeds(certificationIds, raceByCertificationId, memberId)
     }
 
     private fun findRace(raceId: Long): RaceChallengeInfo =
@@ -119,5 +166,6 @@ class ChallengeService(
     companion object {
         // 목표 인원은 달성자 수 기준 5명 단위로 올라간다
         private const val GOAL_UNIT = 5
+        private const val HOME_FEED_SIZE = 6L
     }
 }
