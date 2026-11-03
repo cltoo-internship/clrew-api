@@ -7,6 +7,7 @@ import com.mooncademy.application.module.community.repositoryimpl.CommunityRepos
 import com.mooncademy.application.util.violatedConstraintName
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.stereotype.Component
+import java.time.LocalDateTime
 
 @Component
 class CommunityRepository(
@@ -31,4 +32,8 @@ class CommunityRepository(
 
     fun findActiveCommunityByRaceId(raceId: Long): CommunityResponse? =
         communityRepositorySupport.findActiveCommunityByRaceId(raceId)
+
+    fun findActiveRaceStartAtByCommunityId(communityId: Long): LocalDateTime =
+        communityRepositorySupport.findActiveRaceStartAtByCommunityId(communityId)
+            ?: throw CommunityException.CommunityNotFoundException()
 }

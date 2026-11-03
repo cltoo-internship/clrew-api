@@ -6,7 +6,6 @@ import com.mooncademy.application.module.community.dto.CreateCommunityCommentRes
 import com.mooncademy.application.module.community.entity.CommunityComment
 import com.mooncademy.application.module.community.exception.CommunityException
 import com.mooncademy.application.module.community.repository.CommunityCommentRepository
-import com.mooncademy.application.module.community.repository.CommunityMemberRepository
 import com.mooncademy.application.module.community.repository.CommunityPostRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -14,7 +13,6 @@ import java.time.LocalDateTime
 
 @Service
 class CommunityCommentService(
-    private val communityMemberRepository: CommunityMemberRepository,
     private val communityPostRepository: CommunityPostRepository,
     private val communityCommentRepository: CommunityCommentRepository,
 ) {
@@ -31,7 +29,6 @@ class CommunityCommentService(
         memberId: Long,
         request: CommunityCommentRequest,
     ): CreateCommunityCommentResponse {
-        communityMemberRepository.validateCommunityMember(communityId, memberId)
         communityPostRepository.validateActiveCommunityPost(communityId, communityPostId)
 
         val communityComment = communityCommentRepository.saveCommunityComment(

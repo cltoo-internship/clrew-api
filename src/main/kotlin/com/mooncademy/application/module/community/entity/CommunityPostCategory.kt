@@ -20,6 +20,8 @@ class CommunityPostCategory(
     var communityId: Long,
     @Column(name = "name", length = 50)
     var name: String,
+    @Column(name = "after_race_only")
+    var afterRaceOnly: Boolean = false,
 ) : BaseTimeEntity() {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

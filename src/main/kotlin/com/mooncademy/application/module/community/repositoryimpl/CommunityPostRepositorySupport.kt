@@ -43,12 +43,16 @@ class CommunityPostRepositorySupport(
     fun findActiveCommunityPostSummaries(
         communityId: Long,
         communityPostCategoryId: Long?,
+        keyword: String?,
         pageable: Pageable,
     ): Page<CommunityPostSummaryResponse> {
         val conditions = arrayOf(
             communityPost.communityId.eq(communityId),
             communityPost.deletedAt.isNull,
             communityPostCategoryId?.let { communityPost.communityPostCategoryId.eq(it) },
+            keyword?.let {
+                communityPost.title.containsIgnoreCase(it).or(communityPostCategory.name.containsIgnoreCase(it))
+            },
         )
 
         val content = queryFactory
@@ -78,6 +82,7 @@ class CommunityPostRepositorySupport(
         val total = queryFactory
             .select(communityPost.count())
             .from(communityPost)
+            .leftJoin(communityPostCategory).on(communityPostCategory.id.eq(communityPost.communityPostCategoryId))
             .where(*conditions)
             .fetchOne() ?: 0L
 

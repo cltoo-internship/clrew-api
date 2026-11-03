@@ -14,12 +14,19 @@ class CommunityBo(
     fun createCommunity(raceId: Long): Long {
         val communityId = communityRepository.saveCommunity(Community(raceId = raceId)).id!!
         communityPostCategoryRepository.saveCommunityPostCategories(
-            DEFAULT_COMMUNITY_POST_CATEGORY_NAMES.map { CommunityPostCategory(communityId = communityId, name = it) },
+            DEFAULT_COMMUNITY_POST_CATEGORIES.map { (name, afterRaceOnly) ->
+                CommunityPostCategory(communityId = communityId, name = name, afterRaceOnly = afterRaceOnly)
+            },
         )
         return communityId
     }
 
     companion object {
-        val DEFAULT_COMMUNITY_POST_CATEGORY_NAMES = listOf("대회 정보", "준비·교통", "후기", "잡담")
+        val DEFAULT_COMMUNITY_POST_CATEGORIES = listOf(
+            "대회 정보" to false,
+            "준비·교통" to false,
+            "잡담" to false,
+            "후기" to true,
+        )
     }
 }

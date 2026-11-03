@@ -34,9 +34,10 @@ class CommunityPostRepository(
     fun findActiveCommunityPostSummaries(
         communityId: Long,
         communityPostCategoryId: Long?,
+        keyword: String?,
         pageable: Pageable,
     ): Page<CommunityPostSummaryResponse> =
-        communityPostRepositorySupport.findActiveCommunityPostSummaries(communityId, communityPostCategoryId, pageable)
+        communityPostRepositorySupport.findActiveCommunityPostSummaries(communityId, communityPostCategoryId, keyword, pageable)
 
     fun findActiveCommunityPostDetail(communityId: Long, communityPostId: Long): CommunityPostDetailResponse? =
         communityPostRepositorySupport.findActiveCommunityPostDetail(communityId, communityPostId)

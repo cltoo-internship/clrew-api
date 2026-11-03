@@ -30,4 +30,6 @@ class MediaBo(
 
         return media.id!!
     }
+
+    fun createAccessUrl(storageKey: String): String = mediaStorage.createAccessUrl(storageKey)
 }

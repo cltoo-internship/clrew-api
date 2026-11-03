@@ -8,6 +8,7 @@ import com.mooncademy.application.util.ApiResponse
 import com.mooncademy.application.util.ApiResponseUtil
 import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
+import jakarta.validation.constraints.Size
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageRequest
 import org.springframework.http.ResponseEntity
@@ -28,11 +29,17 @@ class CommunityPostPublicController(
     fun getCommunityPosts(
         @PathVariable communityId: Long,
         @RequestParam(required = false) communityPostCategoryId: Long?,
+        @RequestParam(required = false) @Size(max = 100) keyword: String?,
         @RequestParam(defaultValue = "0") @Min(0) page: Int,
         @RequestParam(defaultValue = "20") @Min(1) @Max(50) size: Int,
     ): ResponseEntity<ApiResponse<Page<CommunityPostSummaryResponse>>> =
         ApiResponseUtil.readSuccess(
-            data = communityPostService.getCommunityPosts(communityId, communityPostCategoryId, PageRequest.of(page, size)),
+            data = communityPostService.getCommunityPosts(
+                communityId,
+                communityPostCategoryId,
+                keyword,
+                PageRequest.of(page, size),
+            ),
             message = CommunityMessage.GET_COMMUNITY_POSTS_SUCCESS,
         )
 
