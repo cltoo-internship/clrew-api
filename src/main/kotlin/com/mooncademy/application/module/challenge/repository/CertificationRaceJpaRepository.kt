@@ -4,6 +4,8 @@ import com.mooncademy.application.module.challenge.entity.CertificationRace
 import org.springframework.data.jpa.repository.JpaRepository
 
 interface CertificationRaceJpaRepository : JpaRepository<CertificationRace, Long> {
+    fun findAllByMemberId(memberId: Long): List<CertificationRace>
+
     fun findAllByMemberIdAndRaceIdInAndWeekNumber(
         memberId: Long,
         raceIds: List<Long>,

@@ -1,5 +1,8 @@
 package com.mooncademy.application.module.challenge.service
 
+import com.mooncademy.application.module.challenge.bo.ChallengeSchedule
+import com.mooncademy.application.module.challenge.dto.CertifiableRaceResponse
+import com.mooncademy.application.module.challenge.dto.CertifiableWeekResponse
 import com.mooncademy.application.module.challenge.dto.CertificationCardDesign
 import com.mooncademy.application.module.challenge.dto.CertifiedRaceResponse
 import com.mooncademy.application.module.challenge.dto.CreateCertificationResponse
@@ -11,6 +14,7 @@ import com.mooncademy.application.module.challenge.repository.CertificationRepos
 import com.mooncademy.application.module.challenge.validator.CertificationValidator
 import com.mooncademy.application.module.media.bo.MediaBo
 import com.mooncademy.application.module.race.bo.RaceBo
+import com.mooncademy.application.module.race.dto.RaceChallengeInfo
 import com.mooncademy.application.util.DateTimeUtils
 import com.mooncademy.application.util.DistanceUtils
 import org.springframework.stereotype.Service
@@ -93,6 +97,51 @@ class CertificationService(
                     myCertificationCount = myCertificationCount,
                     requiredCount = mission.requiredCount,
                     weekAchievedByMe = myCertificationCount >= mission.requiredCount,
+                )
+            },
+        )
+    }
+
+    /** 참여 중인 챌린지와 includeRaceId 의 대회를 지금 주차별로 묶는다. 주차와 대회 모두 대회일이 가까운 순이다. */
+    @Transactional(readOnly = true)
+    fun getCertifiableRaces(memberId: Long, includeRaceId: Long?): List<CertifiableWeekResponse> {
+        val myCertificationRaces = certificationRaceRepository.findMyCertificationRaces(memberId)
+        val raceIds = (myCertificationRaces.map { it.raceId } + listOfNotNull(includeRaceId)).distinct()
+        if (raceIds.isEmpty()) {
+            return emptyList()
+        }
+
+        val today = LocalDate.now(DateTimeUtils.SEOUL_ZONE)
+        return raceBo.findActiveRaceChallengeInfos(raceIds)
+            .groupBy { ChallengeSchedule.findCertifiableWeekNumber(it.startAt.toLocalDate(), today) }
+            .mapNotNull { (weekNumber, races) ->
+                weekNumber?.let { toCertifiableWeekResponse(it, races, myCertificationRaces, today) } }
+    }
+
+    private fun toCertifiableWeekResponse(
+        weekNumber: Int,
+        races: List<RaceChallengeInfo>,
+        myCertificationRaces: List<CertificationRace>,
+        today: LocalDate,
+    ): CertifiableWeekResponse {
+        val mission = ChallengeMission.ofWeekNumber(weekNumber)
+        val myCertificationRacesByRaceId = myCertificationRaces
+            .filter { it.weekNumber == weekNumber }
+            .groupBy { it.raceId }
+
+        return CertifiableWeekResponse(
+            weekNumber = weekNumber,
+            missionTitle = mission.title,
+            races = races.map { race ->
+                val myCertificationRacesInWeek = myCertificationRacesByRaceId[race.id].orEmpty()
+                CertifiableRaceResponse(
+                    raceId = race.id,
+                    name = race.name,
+                    startAt = race.startAt,
+                    myCertificationCount = myCertificationRacesInWeek.size,
+                    requiredCount = mission.requiredCount,
+                    certifiedTodayByMe = myCertificationRacesInWeek.any { it.runDate == today },
+                    weekAchievedByMe = myCertificationRacesInWeek.size >= mission.requiredCount,
                 )
             },
         )

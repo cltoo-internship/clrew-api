@@ -40,8 +40,7 @@ class CertificationValidator {
             val raceDate = race.startAt.toLocalDate()
             val weekNumber = ChallengeSchedule.findWeekNumber(raceDate, today)
                 ?: throw ChallengeException.CertificationNotOpenException()
-            // 8주차는 D-6 부터 표시하지만 인증은 대회 당일에만 받는다
-            if (weekNumber == ChallengeMission.WEEK_8.weekNumber && raceDate != today) {
+            if (ChallengeSchedule.isFinalWeekBeforeRaceDay(weekNumber, raceDate, today)) {
                 throw ChallengeException.FinalWeekNotRaceDayException()
             }
             weekNumber

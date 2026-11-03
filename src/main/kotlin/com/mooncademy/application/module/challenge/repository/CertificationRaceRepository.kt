@@ -10,6 +10,9 @@ import org.springframework.stereotype.Component
 class CertificationRaceRepository(
     private val certificationRaceJpaRepository: CertificationRaceJpaRepository,
 ) {
+    fun findMyCertificationRaces(memberId: Long): List<CertificationRace> =
+        certificationRaceJpaRepository.findAllByMemberId(memberId)
+
     fun findMyCertificationRacesInWeek(memberId: Long, raceIds: List<Long>, weekNumber: Int): List<CertificationRace> =
         certificationRaceJpaRepository.findAllByMemberIdAndRaceIdInAndWeekNumber(memberId, raceIds, weekNumber)
 
