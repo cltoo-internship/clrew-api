@@ -1,14 +1,20 @@
 package com.mooncademy.application.module.challenge.service
 
+import com.mooncademy.application.config.response.success.CustomPageImpl
+import com.mooncademy.application.module.challenge.bo.CertificationFeedBo
 import com.mooncademy.application.module.challenge.bo.ChallengeSchedule
+import com.mooncademy.application.module.challenge.dto.CertificationFeedResponse
 import com.mooncademy.application.module.challenge.dto.ChallengePreviousWeekResponse
 import com.mooncademy.application.module.challenge.dto.ChallengeSummaryResponse
 import com.mooncademy.application.module.challenge.dto.ChallengeWeekResponse
 import com.mooncademy.application.module.challenge.enums.ChallengeMission
 import com.mooncademy.application.module.challenge.repository.CertificationRaceRepository
 import com.mooncademy.application.module.race.bo.RaceBo
+import com.mooncademy.application.module.race.dto.RaceChallengeInfo
 import com.mooncademy.application.module.race.exception.RaceException
 import com.mooncademy.application.util.DateTimeUtils
+import org.springframework.data.domain.Page
+import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDate
@@ -16,13 +22,13 @@ import java.time.LocalDate
 @Service
 class ChallengeService(
     private val certificationRaceRepository: CertificationRaceRepository,
+    private val certificationFeedBo: CertificationFeedBo,
     private val raceBo: RaceBo,
 ) {
     /** memberId 가 null 이면 비회원이라 내 값은 0 과 false 로 내려 준다. */
     @Transactional(readOnly = true)
     fun getRaceChallenge(raceId: Long, memberId: Long?): ChallengeSummaryResponse {
-        val race = raceBo.findActiveRaceChallengeInfos(listOf(raceId)).singleOrNull()
-            ?: throw RaceException.RaceNotFoundException()
+        val race = findRace(raceId)
         val raceDate = race.startAt.toLocalDate()
         val today = LocalDate.now(DateTimeUtils.SEOUL_ZONE)
         val currentWeekNumber = ChallengeSchedule.findWeekNumber(raceDate, today)
@@ -40,6 +46,25 @@ class ChallengeService(
                 ?.let { toChallengePreviousWeekResponse(raceId, raceDate, it - 1) },
         )
     }
+
+    /** 대회에 올라온 인증을 최신순으로 내려 준다. memberId 가 null 이면 비회원이다. */
+    @Transactional(readOnly = true)
+    fun getRaceCertifications(raceId: Long, memberId: Long?, pageable: Pageable): Page<CertificationFeedResponse> {
+        val race = findRace(raceId)
+        val certificationIdPage = certificationRaceRepository.findRaceCertificationIds(raceId, pageable)
+        val certificationIds = certificationIdPage.content
+        val certificationFeeds = certificationFeedBo.findCertificationFeeds(
+            certificationIds,
+            certificationIds.associateWith { race },
+            memberId,
+        )
+
+        return CustomPageImpl(certificationFeeds, pageable, certificationIdPage.totalElements)
+    }
+
+    private fun findRace(raceId: Long): RaceChallengeInfo =
+        raceBo.findActiveRaceChallengeInfos(listOf(raceId)).singleOrNull()
+            ?: throw RaceException.RaceNotFoundException()
 
     private fun toChallengeWeekResponse(
         raceId: Long,

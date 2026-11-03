@@ -1,9 +1,11 @@
 package com.mooncademy.application.module.member.repositoryimpl
 
 import com.mooncademy.application.module.member.dto.MemberCredential
+import com.mooncademy.application.module.member.dto.MemberNameInfo
 import com.mooncademy.application.module.member.dto.MemberProfileResponse
 import com.mooncademy.application.module.member.dto.MyProfileResponse
 import com.mooncademy.application.module.member.dto.QMemberCredential
+import com.mooncademy.application.module.member.dto.QMemberNameInfo
 import com.mooncademy.application.module.member.dto.QMemberProfileResponse
 import com.mooncademy.application.module.member.dto.QMyProfileResponse
 import com.mooncademy.application.module.member.entity.QMember.member
@@ -34,4 +36,10 @@ class MemberRepositorySupport(
             .from(member)
             .where(member.email.eq(email), member.deletedAt.isNull)
             .fetchOne()
+
+    fun findActiveMemberNames(memberIds: List<Long>): List<MemberNameInfo> =
+        queryFactory.select(QMemberNameInfo(member.id, member.name))
+            .from(member)
+            .where(member.id.`in`(memberIds), member.deletedAt.isNull)
+            .fetch()
 }

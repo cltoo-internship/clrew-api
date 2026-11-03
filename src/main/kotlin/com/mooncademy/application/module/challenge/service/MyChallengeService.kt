@@ -179,12 +179,7 @@ class MyChallengeService(
         return MyCertificationResponse(
             id = certificationId,
             imageUrl = certification.mediaId?.let { imageUrlByMediaId[it] },
-            card = CertificationCardDesign(
-                template = certification.cardTemplate,
-                colorIndex = certification.cardColorIndex,
-                record = certification.cardRecord,
-                stickers = certification.cardStickers,
-            ),
+            card = CertificationCardDesign.of(certification),
             runDate = certification.runDate,
             distanceKm = DistanceUtils.toDistanceKm(certification.distanceM),
             durationSeconds = certification.durationSec,

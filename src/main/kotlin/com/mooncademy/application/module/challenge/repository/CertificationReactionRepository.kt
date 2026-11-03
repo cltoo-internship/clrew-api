@@ -1,6 +1,7 @@
 package com.mooncademy.application.module.challenge.repository
 
 import com.mooncademy.application.module.challenge.dto.CertificationReactionCount
+import com.mooncademy.application.module.challenge.dto.CertificationReactorSummary
 import com.mooncademy.application.module.challenge.entity.CertificationReaction
 import com.mooncademy.application.module.challenge.enums.CheerEmoji
 import com.mooncademy.application.module.challenge.repositoryimpl.CertificationReactionRepositorySupport
@@ -17,6 +18,12 @@ class CertificationReactionRepository(
 
     fun findReactionCounts(certificationIds: List<Long>): List<CertificationReactionCount> =
         certificationReactionRepositorySupport.findReactionCounts(certificationIds)
+
+    fun findReactorSummaries(certificationIds: List<Long>): List<CertificationReactorSummary> =
+        certificationReactionRepositorySupport.findReactorSummaries(certificationIds)
+
+    fun findReactions(ids: List<Long>): List<CertificationReaction> =
+        certificationReactionJpaRepository.findAllById(ids)
 
     fun saveReactionIgnoringDuplicate(certificationId: Long, memberId: Long, emoji: CheerEmoji) {
         certificationReactionJpaRepository.insertReactionIgnoringDuplicate(

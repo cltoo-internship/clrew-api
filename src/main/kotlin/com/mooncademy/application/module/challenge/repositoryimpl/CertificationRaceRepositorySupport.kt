@@ -1,10 +1,13 @@
 package com.mooncademy.application.module.challenge.repositoryimpl
 
+import com.mooncademy.application.config.response.success.CustomPageImpl
 import com.mooncademy.application.module.challenge.dto.MyCertifiedRaceResponse
 import com.mooncademy.application.module.challenge.dto.QMyCertifiedRaceResponse
 import com.mooncademy.application.module.challenge.entity.QCertificationRace.certificationRace
 import com.mooncademy.application.module.race.entity.QRace.race
 import com.querydsl.jpa.impl.JPAQueryFactory
+import org.springframework.data.domain.Page
+import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Component
 
 @Component
@@ -41,4 +44,23 @@ class CertificationRaceRepositorySupport(
             .from(certificationRace)
             .where(certificationRace.raceId.eq(raceId))
             .fetchOne() ?: 0
+
+    fun findRaceCertificationIds(raceId: Long, pageable: Pageable): Page<Long> {
+        val content = queryFactory
+            .select(certificationRace.certificationId)
+            .from(certificationRace)
+            .where(certificationRace.raceId.eq(raceId))
+            .orderBy(certificationRace.id.desc())
+            .offset(pageable.offset)
+            .limit(pageable.pageSize.toLong())
+            .fetch()
+
+        val total = queryFactory
+            .select(certificationRace.count())
+            .from(certificationRace)
+            .where(certificationRace.raceId.eq(raceId))
+            .fetchOne() ?: 0L
+
+        return CustomPageImpl(content, pageable, total)
+    }
 }

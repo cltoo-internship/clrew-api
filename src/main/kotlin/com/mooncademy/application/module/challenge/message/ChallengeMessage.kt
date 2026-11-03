@@ -10,4 +10,5 @@ object ChallengeMessage {
     const val CREATE_REACTION_SUCCESS = "응원을 보냈습니다."
     const val DELETE_REACTION_SUCCESS = "응원을 취소했습니다."
     const val GET_RACE_CHALLENGE_SUCCESS = "대회 챌린지 현황을 조회했습니다."
+    const val GET_RACE_CERTIFICATIONS_SUCCESS = "대회 인증 피드를 조회했습니다."
 }
