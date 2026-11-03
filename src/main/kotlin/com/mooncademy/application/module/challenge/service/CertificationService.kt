@@ -115,7 +115,8 @@ class CertificationService(
         return raceBo.findActiveRaceChallengeInfos(raceIds)
             .groupBy { ChallengeSchedule.findCertifiableWeekNumber(it.startAt.toLocalDate(), today) }
             .mapNotNull { (weekNumber, races) ->
-                weekNumber?.let { toCertifiableWeekResponse(it, races, myCertificationRaces, today) } }
+                weekNumber?.let { toCertifiableWeekResponse(it, races, myCertificationRaces, today) }
+            }
     }
 
     private fun toCertifiableWeekResponse(

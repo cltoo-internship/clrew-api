@@ -1,7 +1,7 @@
 package com.mooncademy.application.module.race.repository
 
-import com.mooncademy.application.module.race.dto.RaceDetailResponse
 import com.mooncademy.application.module.race.dto.RaceChallengeInfo
+import com.mooncademy.application.module.race.dto.RaceDetailResponse
 import com.mooncademy.application.module.race.dto.RaceSummaryResponse
 import com.mooncademy.application.module.race.entity.Race
 import com.mooncademy.application.module.race.enums.RaceSource

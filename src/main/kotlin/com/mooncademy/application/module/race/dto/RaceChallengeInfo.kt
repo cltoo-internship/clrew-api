@@ -7,5 +7,4 @@ data class RaceChallengeInfo @QueryProjection constructor(
     var id: Long,
     var name: String,
     val startAt: LocalDateTime,
-) {
-}
+)

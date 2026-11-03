@@ -2,13 +2,13 @@ package com.mooncademy.application.module.race.repositoryimpl
 
 import com.mooncademy.application.config.response.success.CustomPageImpl
 import com.mooncademy.application.module.community.entity.QCommunity.community
-import com.mooncademy.application.module.race.entity.QRace.race
 import com.mooncademy.application.module.race.dto.QRaceChallengeInfo
 import com.mooncademy.application.module.race.dto.QRaceDetailResponse
 import com.mooncademy.application.module.race.dto.QRaceSummaryResponse
 import com.mooncademy.application.module.race.dto.RaceChallengeInfo
 import com.mooncademy.application.module.race.dto.RaceDetailResponse
 import com.mooncademy.application.module.race.dto.RaceSummaryResponse
+import com.mooncademy.application.module.race.entity.QRace.race
 import com.querydsl.jpa.impl.JPAQueryFactory
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
