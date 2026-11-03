@@ -14,6 +14,7 @@ import com.mooncademy.application.module.challenge.repository.CertificationRepos
 import com.mooncademy.application.module.challenge.validator.CertificationValidator
 import com.mooncademy.application.module.media.bo.MediaBo
 import com.mooncademy.application.module.race.bo.RaceBo
+import com.mooncademy.application.module.race.bo.RaceBookmarkBo
 import com.mooncademy.application.module.race.dto.RaceChallengeInfo
 import com.mooncademy.application.util.DateTimeUtils
 import com.mooncademy.application.util.DistanceUtils
@@ -28,6 +29,7 @@ class CertificationService(
     private val certificationRaceRepository: CertificationRaceRepository,
     private val certificationValidator: CertificationValidator,
     private val raceBo: RaceBo,
+    private val raceBookmarkBo: RaceBookmarkBo,
     private val mediaBo: MediaBo,
 ) {
     /** 인증 1건을 저장하고, 함께 고른 대회마다 이번 주 인증 횟수를 1씩 올린다. */
@@ -82,7 +84,7 @@ class CertificationService(
                 )
             },
         )
-        raceBo.saveRaceInterestsIgnoringDuplicate(memberId, distinctRaceIds)
+        raceBookmarkBo.bookmarkRacesForMember(memberId, distinctRaceIds.toSet())
 
         val previousCountByRaceId = myCertificationRaces.groupingBy { it.raceId }.eachCount()
         return CreateCertificationResponse(

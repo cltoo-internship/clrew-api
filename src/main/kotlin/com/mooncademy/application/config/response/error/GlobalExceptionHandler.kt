@@ -175,7 +175,6 @@ class GlobalExceptionHandler(
         return ApiResponseUtil.error(HttpStatus.METHOD_NOT_ALLOWED, ErrorCode.E005, ex.message ?: "Method Not Allowed", null, ex)
     }
 
-
     /**
      * 컨트롤러가 읽을 수 없는 Content-Type. 예: multipart 의 JSON 파트에 application/json 을 지정하지 않음.
      * 클라이언트 입력 오류이므로 500/ERROR 가 아닌 415/WARN 으로 처리한다.
