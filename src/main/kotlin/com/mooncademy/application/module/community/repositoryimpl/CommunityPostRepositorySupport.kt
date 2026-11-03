@@ -3,13 +3,19 @@ package com.mooncademy.application.module.community.repositoryimpl
 import com.mooncademy.application.config.response.success.CustomPageImpl
 import com.mooncademy.application.module.community.dto.CommunityPostDetailResponse
 import com.mooncademy.application.module.community.dto.CommunityPostSummaryResponse
+import com.mooncademy.application.module.community.dto.MyCommentedPostResponse
+import com.mooncademy.application.module.community.dto.MyCommunityPostResponse
 import com.mooncademy.application.module.community.dto.QCommunityPostDetailResponse
 import com.mooncademy.application.module.community.dto.QCommunityPostSummaryResponse
+import com.mooncademy.application.module.community.dto.QMyCommentedPostResponse
+import com.mooncademy.application.module.community.dto.QMyCommunityPostResponse
 import com.mooncademy.application.module.community.entity.QCommunity.community
+import com.mooncademy.application.module.community.entity.QCommunityComment
 import com.mooncademy.application.module.community.entity.QCommunityComment.communityComment
 import com.mooncademy.application.module.community.entity.QCommunityPost.communityPost
 import com.mooncademy.application.module.community.entity.QCommunityPostCategory.communityPostCategory
 import com.mooncademy.application.module.member.entity.QMember.member
+import com.mooncademy.application.module.race.entity.QRace.race
 import com.querydsl.jpa.JPAExpressions
 import com.querydsl.jpa.impl.JPAQueryFactory
 import org.springframework.data.domain.Page
@@ -21,7 +27,7 @@ class CommunityPostRepositorySupport(
     private val queryFactory: JPAQueryFactory,
 ) {
     // 페이지 크기만큼의 행에만 붙는 스칼라 서브쿼리라 조인 + group by 대신 쓴다.
-    private fun activeCommentCount() =
+    private fun countActiveCommentsOfPost() =
         JPAExpressions
             .select(communityComment.count())
             .from(communityComment)
@@ -43,12 +49,16 @@ class CommunityPostRepositorySupport(
     fun findActiveCommunityPostSummaries(
         communityId: Long,
         communityPostCategoryId: Long?,
+        keyword: String?,
         pageable: Pageable,
     ): Page<CommunityPostSummaryResponse> {
         val conditions = arrayOf(
             communityPost.communityId.eq(communityId),
             communityPost.deletedAt.isNull,
             communityPostCategoryId?.let { communityPost.communityPostCategoryId.eq(it) },
+            keyword?.let {
+                communityPost.title.containsIgnoreCase(it).or(communityPostCategory.name.containsIgnoreCase(it))
+            },
         )
 
         val content = queryFactory
@@ -61,7 +71,7 @@ class CommunityPostRepositorySupport(
                     communityPost.memberId,
                     member.name,
                     communityPost.viewCount,
-                    activeCommentCount(),
+                    countActiveCommentsOfPost(),
                     communityPost.createdAt,
                 ),
             )
@@ -78,6 +88,7 @@ class CommunityPostRepositorySupport(
         val total = queryFactory
             .select(communityPost.count())
             .from(communityPost)
+            .leftJoin(communityPostCategory).on(communityPostCategory.id.eq(communityPost.communityPostCategoryId))
             .where(*conditions)
             .fetchOne() ?: 0L
 
@@ -97,7 +108,7 @@ class CommunityPostRepositorySupport(
                     communityPost.memberId,
                     member.name,
                     communityPost.viewCount,
-                    activeCommentCount(),
+                    countActiveCommentsOfPost(),
                     communityPost.createdAt,
                     communityPost.updatedAt,
                 ),
@@ -111,4 +122,113 @@ class CommunityPostRepositorySupport(
                 communityPost.deletedAt.isNull,
             )
             .fetchOne()
+
+    private fun isMyActiveCommunityPost(memberId: Long) =
+        arrayOf(communityPost.memberId.eq(memberId), communityPost.deletedAt.isNull, community.deletedAt.isNull)
+
+    private fun isMyActiveCommentOnActiveCommunityPost(memberId: Long) =
+        arrayOf(
+            myComment.memberId.eq(memberId),
+            myComment.deletedAt.isNull,
+            communityPost.deletedAt.isNull,
+            community.deletedAt.isNull,
+        )
+
+    fun countMyActiveCommunityPosts(memberId: Long): Long =
+        queryFactory
+            .select(communityPost.count())
+            .from(communityPost)
+            .join(community).on(community.id.eq(communityPost.communityId))
+            .where(*isMyActiveCommunityPost(memberId))
+            .fetchOne() ?: 0L
+
+    fun countMyActiveCommentedCommunityPosts(memberId: Long): Long =
+        queryFactory
+            .select(myComment.communityPostId.countDistinct())
+            .from(myComment)
+            .join(communityPost).on(communityPost.id.eq(myComment.communityPostId))
+            .join(community).on(community.id.eq(communityPost.communityId))
+            .where(*isMyActiveCommentOnActiveCommunityPost(memberId))
+            .fetchOne() ?: 0L
+
+    fun findMyActiveCommunityPosts(memberId: Long, pageable: Pageable): Page<MyCommunityPostResponse> {
+        val content = queryFactory
+            .select(
+                QMyCommunityPostResponse(
+                    communityPost.id,
+                    communityPost.communityId,
+                    community.raceId,
+                    race.name,
+                    communityPostCategory.name,
+                    communityPost.title,
+                    communityPost.content.substring(0, CONTENT_PREVIEW_LENGTH),
+                    countActiveCommentsOfPost(),
+                    communityPost.createdAt,
+                ),
+            )
+            .from(communityPost)
+            .join(community).on(community.id.eq(communityPost.communityId))
+            .leftJoin(race).on(race.id.eq(community.raceId))
+            .leftJoin(communityPostCategory).on(communityPostCategory.id.eq(communityPost.communityPostCategoryId))
+            .where(*isMyActiveCommunityPost(memberId))
+            .orderBy(communityPost.id.desc())
+            .offset(pageable.offset)
+            .limit(pageable.pageSize.toLong())
+            .fetch()
+
+        return CustomPageImpl(content, pageable, countMyActiveCommunityPosts(memberId))
+    }
+
+    fun findMyActiveCommentedCommunityPosts(memberId: Long, pageable: Pageable): Page<MyCommentedPostResponse> {
+        val content = queryFactory
+            .select(
+                QMyCommentedPostResponse(
+                    communityPost.id,
+                    communityPost.communityId,
+                    community.raceId,
+                    race.name,
+                    communityPostCategory.name,
+                    communityPost.title,
+                    communityPost.content.substring(0, CONTENT_PREVIEW_LENGTH),
+                    countActiveCommentsOfPost(),
+                    communityPost.createdAt,
+                    myComment.id,
+                    myComment.content,
+                    myComment.createdAt,
+                ),
+            )
+            .from(myComment)
+            .join(communityPost).on(communityPost.id.eq(myComment.communityPostId))
+            .join(community).on(community.id.eq(communityPost.communityId))
+            .leftJoin(race).on(race.id.eq(community.raceId))
+            .leftJoin(communityPostCategory).on(communityPostCategory.id.eq(communityPost.communityPostCategoryId))
+            .where(
+                *isMyActiveCommentOnActiveCommunityPost(memberId),
+                // 글마다 한 행만 남기려고 그 글에 내가 단 댓글 중 가장 최근(id 최대) 것만 고른다.
+                myComment.id.eq(
+                    JPAExpressions
+                        .select(latestMyComment.id.max())
+                        .from(latestMyComment)
+                        .where(
+                            latestMyComment.communityPostId.eq(myComment.communityPostId),
+                            latestMyComment.memberId.eq(memberId),
+                            latestMyComment.deletedAt.isNull,
+                        ),
+                ),
+            )
+            .orderBy(myComment.id.desc())
+            .offset(pageable.offset)
+            .limit(pageable.pageSize.toLong())
+            .fetch()
+
+        return CustomPageImpl(content, pageable, countMyActiveCommentedCommunityPosts(memberId))
+    }
+
+    companion object {
+        const val CONTENT_PREVIEW_LENGTH = 100
+
+        // communityComment 기본 alias 는 countActiveCommentsOfPost 서브쿼리가 쓰므로 내 댓글용 alias 를 따로 둔다.
+        private val myComment = QCommunityComment("myComment")
+        private val latestMyComment = QCommunityComment("latestMyComment")
+    }
 }

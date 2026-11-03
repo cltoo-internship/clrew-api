@@ -22,6 +22,7 @@ class AuthService(
             email = request.email,
             encodedPassword = passwordEncoder.encode(request.password),
             name = request.name.trim(),
+            marketingAgreed = request.marketingAgreed,
         )
         return SignupResponse(memberId = memberId)
     }

@@ -26,19 +26,19 @@ class RacePublicController(
     private val raceService: RaceService,
 ) {
     @GetMapping
-    fun getRaces(
+    fun getUpcomingRaces(
         @RequestParam(required = false) @Size(max = 100) keyword: String?,
         @RequestParam(defaultValue = "0") @Min(0) page: Int,
         @RequestParam(defaultValue = "20") @Min(1) @Max(50) size: Int,
     ): ResponseEntity<ApiResponse<Page<RaceSummaryResponse>>> =
         ApiResponseUtil.readSuccess(
-            data = raceService.getRaces(keyword, PageRequest.of(page, size)),
+            data = raceService.getUpcomingRaces(keyword, PageRequest.of(page, size)),
             message = RaceMessage.GET_RACES_SUCCESS,
         )
 
     @GetMapping("/{raceId}")
-    fun getRace(
+    fun getRaceDetail(
         @PathVariable raceId: Long,
     ): ResponseEntity<ApiResponse<RaceDetailResponse>> =
-        ApiResponseUtil.readSuccess(data = raceService.getRace(raceId), message = RaceMessage.GET_RACE_SUCCESS)
+        ApiResponseUtil.readSuccess(data = raceService.getRaceDetail(raceId), message = RaceMessage.GET_RACE_SUCCESS)
 }

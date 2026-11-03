@@ -14,17 +14,17 @@ class RaceFetchService(
 ) {
     private val fetching = AtomicBoolean(false)
 
-    fun fetchRaces(): RaceFetchResponse {
+    fun fetchAndSaveRaces(): RaceFetchResponse {
         if (!fetching.compareAndSet(false, true)) throw RaceException.RaceFetchAlreadyRunningException()
 
         try {
-            return raceProviders.fold(RaceFetchResponse()) { total, provider -> total + fetchRaces(provider) }
+            return raceProviders.fold(RaceFetchResponse()) { total, provider -> total + fetchAndSaveRacesFrom(provider) }
         } finally {
             fetching.set(false)
         }
     }
 
-    private fun fetchRaces(raceProvider: RaceProvider): RaceFetchResponse {
+    private fun fetchAndSaveRacesFrom(raceProvider: RaceProvider): RaceFetchResponse {
         val fetchedRaces = raceProvider.fetchRaces()
         val failedCount =
             fetchedRaces.count { fetchedRace ->

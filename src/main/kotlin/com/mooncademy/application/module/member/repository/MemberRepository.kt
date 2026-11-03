@@ -22,11 +22,16 @@ class MemberRepository(
         } catch (e: DataIntegrityViolationException) {
             throw when (e.violatedConstraintName()) {
                 Member.UQ_MEMBER_EMAIL -> MemberException.MemberDuplicateEmailException(cause = e)
+                Member.UQ_MEMBER_NAME -> MemberException.MemberDuplicateNameException(cause = e)
                 else -> e
             }
         }
 
     fun existsMemberByEmail(email: String): Boolean = memberJpaRepository.existsByEmail(email)
+
+    fun existsMemberByName(name: String): Boolean = memberJpaRepository.existsByName(name)
+
+    fun findActiveMemberById(memberId: Long): Member? = memberJpaRepository.findByIdAndDeletedAtIsNull(memberId)
 
     fun findMemberCredentialByEmail(email: String): MemberCredential? =
         memberRepositorySupport.findActiveMemberCredentialByEmail(email)

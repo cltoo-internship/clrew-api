@@ -2,6 +2,8 @@ package com.mooncademy.application.module.community.repository
 
 import com.mooncademy.application.module.community.dto.CommunityPostDetailResponse
 import com.mooncademy.application.module.community.dto.CommunityPostSummaryResponse
+import com.mooncademy.application.module.community.dto.MyCommentedPostResponse
+import com.mooncademy.application.module.community.dto.MyCommunityPostResponse
 import com.mooncademy.application.module.community.entity.CommunityPost
 import com.mooncademy.application.module.community.exception.CommunityException
 import com.mooncademy.application.module.community.repositoryimpl.CommunityPostRepositorySupport
@@ -34,10 +36,23 @@ class CommunityPostRepository(
     fun findActiveCommunityPostSummaries(
         communityId: Long,
         communityPostCategoryId: Long?,
+        keyword: String?,
         pageable: Pageable,
     ): Page<CommunityPostSummaryResponse> =
-        communityPostRepositorySupport.findActiveCommunityPostSummaries(communityId, communityPostCategoryId, pageable)
+        communityPostRepositorySupport.findActiveCommunityPostSummaries(communityId, communityPostCategoryId, keyword, pageable)
 
     fun findActiveCommunityPostDetail(communityId: Long, communityPostId: Long): CommunityPostDetailResponse? =
         communityPostRepositorySupport.findActiveCommunityPostDetail(communityId, communityPostId)
+
+    fun countMyActiveCommunityPosts(memberId: Long): Long =
+        communityPostRepositorySupport.countMyActiveCommunityPosts(memberId)
+
+    fun countMyActiveCommentedCommunityPosts(memberId: Long): Long =
+        communityPostRepositorySupport.countMyActiveCommentedCommunityPosts(memberId)
+
+    fun findMyActiveCommunityPosts(memberId: Long, pageable: Pageable): Page<MyCommunityPostResponse> =
+        communityPostRepositorySupport.findMyActiveCommunityPosts(memberId, pageable)
+
+    fun findMyActiveCommentedCommunityPosts(memberId: Long, pageable: Pageable): Page<MyCommentedPostResponse> =
+        communityPostRepositorySupport.findMyActiveCommentedCommunityPosts(memberId, pageable)
 }

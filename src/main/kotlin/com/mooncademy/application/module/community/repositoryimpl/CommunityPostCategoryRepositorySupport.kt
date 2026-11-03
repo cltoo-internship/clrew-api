@@ -13,7 +13,11 @@ class CommunityPostCategoryRepositorySupport(
     fun findActiveCommunityPostCategoriesByCommunityId(communityId: Long): List<CommunityPostCategoryResponse> =
         queryFactory
             .select(
-                QCommunityPostCategoryResponse(communityPostCategory.id, communityPostCategory.name),
+                QCommunityPostCategoryResponse(
+                    communityPostCategory.id,
+                    communityPostCategory.name,
+                    communityPostCategory.afterRaceOnly,
+                ),
             )
             .from(communityPostCategory)
             .where(communityPostCategory.communityId.eq(communityId), communityPostCategory.deletedAt.isNull)

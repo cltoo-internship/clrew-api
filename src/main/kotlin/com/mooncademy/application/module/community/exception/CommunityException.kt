@@ -20,12 +20,20 @@ sealed class CommunityException(
         cause: Throwable? = null,
     ) : CommunityException(HttpStatus.CONFLICT, message, cause)
 
-    class MemberNotJoinedCommunityException(
-        message: String = "커뮤니티에 참여한 뒤 이용할 수 있습니다.",
-    ) : CommunityException(HttpStatus.FORBIDDEN, message, errorCode = ErrorCode.E002)
-
     class CommunityPostCategoryNotFoundException(
         message: String = "선택한 말머리를 찾을 수 없습니다.",
+    ) : CommunityException(HttpStatus.BAD_REQUEST, message, errorCode = ErrorCode.E005)
+
+    class CommunityReviewPostNotOpenException(
+        message: String = "후기는 대회 당일 00시부터 쓸 수 있습니다.",
+    ) : CommunityException(HttpStatus.BAD_REQUEST, message)
+
+    class CommunityReviewPostImageCountException(
+        message: String = "대회 참여 인증 사진을 1~3장 올려 주세요.",
+    ) : CommunityException(HttpStatus.BAD_REQUEST, message, errorCode = ErrorCode.E005)
+
+    class CommunityPostImageInvalidException(
+        message: String = "사진은 10MB 이하의 이미지 파일만 올릴 수 있습니다.",
     ) : CommunityException(HttpStatus.BAD_REQUEST, message, errorCode = ErrorCode.E005)
 
     class CommunityPostNotFoundException(

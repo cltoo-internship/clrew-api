@@ -35,6 +35,11 @@ class RaceRepository(
     fun findUpcomingRaceSummaries(keyword: String?, today: LocalDate, pageable: Pageable): Page<RaceSummaryResponse> =
         raceRepositorySupport.findUpcomingRaceSummaries(keyword, today, pageable)
 
+    fun findActiveRace(raceId: Long): Race? = raceJpaRepository.findByIdAndDeletedAtIsNull(raceId)
+
+    fun findRaceSummaries(keyword: String?, pageable: Pageable): Page<RaceSummaryResponse> =
+        raceRepositorySupport.findRaceSummaries(keyword, pageable)
+
     fun findActiveRaceDetail(raceId: Long): RaceDetailResponse? = raceRepositorySupport.findActiveRaceDetail(raceId)
 
     fun findActiveRaceChallengeInfos(raceIds: List<Long>): List<RaceChallengeInfo> =
@@ -45,4 +50,5 @@ class RaceRepository(
 
     fun findRaceChallengeInfoIncludingDeleted(raceId: Long): RaceChallengeInfo? =
         raceRepositorySupport.findRaceChallengeInfoIncludingDeleted(raceId)
+    fun countActiveRacesByIds(raceIds: Collection<Long>): Long = raceRepositorySupport.countActiveRacesByIds(raceIds)
 }

@@ -39,4 +39,5 @@ class MediaBo(
         return mediaRepository.findActiveMedias(mediaIds)
             .associate { it.id!! to mediaStorage.createAccessUrl(it.storageKey) }
     }
+    fun createAccessUrl(storageKey: String): String = mediaStorage.createAccessUrl(storageKey)
 }

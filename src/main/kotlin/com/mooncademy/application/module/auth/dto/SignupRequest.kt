@@ -18,4 +18,6 @@ data class SignupRequest(
     @field:NotBlank(message = "이름을 입력해주세요.")
     @field:Size(max = 33, message = "이름이 너무 깁니다.")
     val name: String,
+
+    val marketingAgreed: Boolean = false,
 )

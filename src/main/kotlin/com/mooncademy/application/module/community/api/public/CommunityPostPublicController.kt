@@ -8,6 +8,7 @@ import com.mooncademy.application.util.ApiResponse
 import com.mooncademy.application.util.ApiResponseUtil
 import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
+import jakarta.validation.constraints.Size
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageRequest
 import org.springframework.http.ResponseEntity
@@ -25,24 +26,30 @@ class CommunityPostPublicController(
     private val communityPostService: CommunityPostService,
 ) {
     @GetMapping
-    fun getCommunityPosts(
+    fun searchCommunityPosts(
         @PathVariable communityId: Long,
         @RequestParam(required = false) communityPostCategoryId: Long?,
+        @RequestParam(required = false) @Size(max = 100) keyword: String?,
         @RequestParam(defaultValue = "0") @Min(0) page: Int,
         @RequestParam(defaultValue = "20") @Min(1) @Max(50) size: Int,
     ): ResponseEntity<ApiResponse<Page<CommunityPostSummaryResponse>>> =
         ApiResponseUtil.readSuccess(
-            data = communityPostService.getCommunityPosts(communityId, communityPostCategoryId, PageRequest.of(page, size)),
+            data = communityPostService.searchCommunityPosts(
+                communityId,
+                communityPostCategoryId,
+                keyword,
+                PageRequest.of(page, size),
+            ),
             message = CommunityMessage.GET_COMMUNITY_POSTS_SUCCESS,
         )
 
     @GetMapping("/{communityPostId}")
-    fun getCommunityPost(
+    fun getCommunityPostDetail(
         @PathVariable communityId: Long,
         @PathVariable communityPostId: Long,
     ): ResponseEntity<ApiResponse<CommunityPostDetailResponse>> =
         ApiResponseUtil.readSuccess(
-            data = communityPostService.getCommunityPost(communityId, communityPostId),
+            data = communityPostService.getCommunityPostDetailAndIncreaseViewCount(communityId, communityPostId),
             message = CommunityMessage.GET_COMMUNITY_POST_SUCCESS,
         )
 }
