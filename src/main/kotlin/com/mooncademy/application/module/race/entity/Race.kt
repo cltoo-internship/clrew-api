@@ -34,6 +34,8 @@ class Race(
     var registrationStartDate: LocalDate? = null,
     @Column(name = "registration_end_date")
     var registrationEndDate: LocalDate? = null,
+    @Column(name = "registration_url", length = 1000)
+    var registrationUrl: String? = null,
     @Enumerated(EnumType.STRING)
     @Column(name = "source", length = 30)
     var source: RaceSource? = null,
@@ -55,6 +57,7 @@ class Race(
         imageUrl = race.imageUrl
         registrationStartDate = race.registrationStartDate
         registrationEndDate = race.registrationEndDate
+        registrationUrl = race.registrationUrl
     }
 
     companion object {

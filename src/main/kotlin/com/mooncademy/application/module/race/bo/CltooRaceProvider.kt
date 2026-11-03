@@ -6,11 +6,13 @@ import com.mooncademy.application.external.cltoo.dto.CltooProductSearchQuery
 import com.mooncademy.application.external.cltoo.enums.CltooProductLanguage
 import com.mooncademy.application.module.race.entity.Race
 import com.mooncademy.application.module.race.enums.RaceSource
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
 
 @Component
 class CltooRaceProvider(
     private val cltooClient: CltooClient,
+    @Value("\${app.external.cltoo.site-url}") private val cltooSiteUrl: String,
 ) : RaceProvider {
     override fun fetchRaces(): List<Race> =
         cltooClient.getProducts(
@@ -33,6 +35,7 @@ class CltooRaceProvider(
                 ?.imageUrl,
             registrationStartDate = applyStartDate,
             registrationEndDate = applyEndDate,
+            registrationUrl = "$cltooSiteUrl/ko/product/$id",
             source = RaceSource.CLTOO,
             sourceId = id,
         )

@@ -69,6 +69,7 @@ app:
   external:
     cltoo:
       base-url: ${CLTOO_BASE_URL:https://api.cltoo.com/api/v0/ct/public}
+      site-url: ${CLTOO_SITE_URL:https://cltoo.com}
 
   # 미디어 저장소 (S3)
   media:

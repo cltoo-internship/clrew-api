@@ -68,6 +68,7 @@ class RaceRepositorySupport(
                     race.imageUrl,
                     race.registrationStartDate,
                     race.registrationEndDate,
+                    race.registrationUrl,
                     countBookmarkedMembersOfRace(),
                     community.id,
                 ),
