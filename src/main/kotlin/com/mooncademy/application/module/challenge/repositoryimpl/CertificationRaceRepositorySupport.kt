@@ -26,4 +26,19 @@ class CertificationRaceRepositorySupport(
         .groupBy(race.id, race.name, race.startAt)
         .orderBy(race.startAt.asc(), race.id.asc())
         .fetch()
+
+    // 회원 1명당 1행으로, 그 회원이 이 주차에 인증한 횟수를 돌려준다
+    fun findMemberCertificationCountsInWeek(raceId: Long, weekNumber: Int): List<Long> =
+        queryFactory.select(certificationRace.count())
+            .from(certificationRace)
+            .where(certificationRace.raceId.eq(raceId), certificationRace.weekNumber.eq(weekNumber))
+            .groupBy(certificationRace.memberId)
+            .fetch()
+
+    fun countCertifiedMembers(raceId: Long): Long =
+        queryFactory
+            .select(certificationRace.memberId.countDistinct())
+            .from(certificationRace)
+            .where(certificationRace.raceId.eq(raceId))
+            .fetchOne() ?: 0
 }

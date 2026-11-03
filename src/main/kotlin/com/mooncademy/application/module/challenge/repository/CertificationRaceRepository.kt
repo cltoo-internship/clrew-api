@@ -7,6 +7,7 @@ import com.mooncademy.application.module.challenge.repositoryimpl.CertificationR
 import com.mooncademy.application.util.violatedConstraintName
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.stereotype.Component
+import java.time.LocalDate
 
 @Component
 class CertificationRaceRepository(
@@ -24,6 +25,16 @@ class CertificationRaceRepository(
 
     fun findMyCertifiedRaces(memberId: Long): List<MyCertifiedRaceResponse> =
         certificationRaceRepositorySupport.findMyCertifiedRaces(memberId)
+
+    fun findMemberCertificationCountsInWeek(raceId: Long, weekNumber: Int): List<Long> =
+        certificationRaceRepositorySupport.findMemberCertificationCountsInWeek(raceId, weekNumber)
+
+    fun countCertifiedMembers(raceId: Long): Long =
+        certificationRaceRepositorySupport.countCertifiedMembers(raceId)
+
+    // (race_id, member_id, run_date) 유니크라 행 수가 곧 그날 인증한 회원 수다
+    fun countCertifiedMembersOn(raceId: Long, runDate: LocalDate): Long =
+        certificationRaceJpaRepository.countByRaceIdAndRunDate(raceId, runDate)
 
     /**
      * 동시 요청 예: 1번 트랜잭션이 (race_id, member_id, run_date) 를 insert 하고 커밋 →

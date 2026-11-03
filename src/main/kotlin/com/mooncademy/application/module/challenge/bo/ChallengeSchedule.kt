@@ -1,6 +1,7 @@
 package com.mooncademy.application.module.challenge.bo
 
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 
 // 대회일 기준 56일(7일 × 8주) 챌린지의 주차 계산
@@ -30,4 +31,18 @@ object ChallengeSchedule {
         val weekNumber = findWeekNumber(raceDate, today) ?: return null
         return if (isFinalWeekBeforeRaceDay(weekNumber, raceDate, today)) null else weekNumber
     }
+
+    fun findChallengeStartDate(raceDate: LocalDate): LocalDate =
+        raceDate.minusDays((CHALLENGE_DAYS - 1).toLong())
+
+    /** 러닝 인증과 인원 집계는 대회 당일 23:59 에 마감한다. */
+    fun findCertificationClosedAt(raceDate: LocalDate): LocalDateTime =
+        raceDate.atTime(23, 59)
+
+    /** n주차 마지막 날. 예: 8주차는 대회 당일, 7주차는 D-7 */
+    fun findWeekEndDate(raceDate: LocalDate, weekNumber: Int): LocalDate =
+        raceDate.minusDays(((WEEK_COUNT - weekNumber) * DAYS_PER_WEEK).toLong())
+
+    fun findWeekStartDate(raceDate: LocalDate, weekNumber: Int): LocalDate =
+        findWeekEndDate(raceDate, weekNumber).minusDays((DAYS_PER_WEEK - 1).toLong())
 }
