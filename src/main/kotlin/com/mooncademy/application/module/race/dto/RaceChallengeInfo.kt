@@ -7,6 +7,5 @@ import java.time.LocalDateTime
 data class RaceChallengeInfo @QueryProjection constructor(
     val id: Long,
     val name: String,
-    val shortName: String?,
     val startAt: LocalDateTime,
 )

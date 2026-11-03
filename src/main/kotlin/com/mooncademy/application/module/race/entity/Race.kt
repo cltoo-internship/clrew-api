@@ -43,8 +43,6 @@ class Race(
     var source: RaceSource? = null,
     @Column(name = "source_id")
     var sourceId: Long? = null,
-    @Column(name = "short_name", length = 100)
-    var shortName: String? = null,
     // 이 컬럼이 생기기 전에 저장된 대회는 null 이다 (다시 가져오면 채워진다)
     @Enumerated(EnumType.STRING)
     @Column(name = "product_type", length = 40)

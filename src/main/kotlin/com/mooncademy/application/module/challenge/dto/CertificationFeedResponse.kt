@@ -6,7 +6,7 @@ import java.time.LocalDateTime
 data class CertificationFeedResponse(
     val id: Long,
     val raceId: Long,
-    val raceShortName: String,
+    val raceName: String,
     val memberId: Long,
     val memberName: String?,
     val imageUrl: String?,

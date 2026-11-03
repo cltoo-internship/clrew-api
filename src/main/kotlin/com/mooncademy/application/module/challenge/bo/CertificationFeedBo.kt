@@ -44,7 +44,7 @@ class CertificationFeedBo(
             CertificationFeedResponse(
                 id = certificationId,
                 raceId = race.id,
-                raceShortName = race.shortName ?: race.name,
+                raceName = race.name,
                 memberId = certification.memberId,
                 memberName = memberNameById[certification.memberId],
                 imageUrl = certification.mediaId?.let { imageUrlByMediaId[it] },

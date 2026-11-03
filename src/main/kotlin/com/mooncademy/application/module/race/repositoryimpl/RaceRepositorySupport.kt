@@ -104,7 +104,7 @@ class RaceRepositorySupport(
 
     fun findActiveRaceChallengeInfos(raceIds: List<Long>): List<RaceChallengeInfo> =
         queryFactory
-            .select(QRaceChallengeInfo(race.id, race.name, race.shortName, race.startAt))
+            .select(QRaceChallengeInfo(race.id, race.name, race.startAt))
             .from(race)
             .where(race.id.`in`(raceIds), race.deletedAt.isNull)
             .orderBy(race.startAt.asc(), race.id.asc())
@@ -112,7 +112,7 @@ class RaceRepositorySupport(
 
     fun findUpcomingRaceChallengeInfos(today: LocalDate): List<RaceChallengeInfo> =
         queryFactory
-            .select(QRaceChallengeInfo(race.id, race.name, race.shortName, race.startAt))
+            .select(QRaceChallengeInfo(race.id, race.name, race.startAt))
             .from(race)
             .where(race.startAt.goe(today.atStartOfDay()), race.deletedAt.isNull)
             .orderBy(race.startAt.asc(), race.id.asc())
@@ -121,10 +121,11 @@ class RaceRepositorySupport(
     // 지난 인증 기록을 보여 줄 때 쓰므로 soft delete 된 대회도 돌려준다
     fun findRaceChallengeInfoIncludingDeleted(raceId: Long): RaceChallengeInfo? =
         queryFactory
-            .select(QRaceChallengeInfo(race.id, race.name, race.shortName, race.startAt))
+            .select(QRaceChallengeInfo(race.id, race.name, race.startAt))
             .from(race)
             .where(race.id.eq(raceId))
             .fetchOne()
+
     private fun countBookmarkedMembersOfRace(): NumberExpression<Long> =
         Expressions.asNumber(
             JPAExpressions.select(raceBookmark.count()).from(raceBookmark).where(raceBookmark.raceId.eq(race.id)),
