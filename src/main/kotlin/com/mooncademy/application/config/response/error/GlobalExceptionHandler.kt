@@ -15,8 +15,11 @@ import org.springframework.context.MessageSource
 import org.springframework.context.i18n.LocaleContextHolder
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.http.HttpStatus
+import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.http.converter.HttpMessageNotReadableException
+import org.springframework.web.HttpMediaTypeNotAcceptableException
+import org.springframework.web.HttpMediaTypeNotSupportedException
 import org.springframework.web.HttpRequestMethodNotSupportedException
 import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.MissingServletRequestParameterException
@@ -170,6 +173,39 @@ class GlobalExceptionHandler(
     fun methodNotSupported(ex: HttpRequestMethodNotSupportedException): ResponseEntity<ApiResponse<Nothing>> {
         logWarn("HttpRequestMethodNotSupportedException: ${ex.message}", HttpStatus.METHOD_NOT_ALLOWED)
         return ApiResponseUtil.error(HttpStatus.METHOD_NOT_ALLOWED, ErrorCode.E005, ex.message ?: "Method Not Allowed", null, ex)
+    }
+
+
+    /**
+     * 컨트롤러가 읽을 수 없는 Content-Type. 예: multipart 의 JSON 파트에 application/json 을 지정하지 않음.
+     * 클라이언트 입력 오류이므로 500/ERROR 가 아닌 415/WARN 으로 처리한다.
+     */
+    @ExceptionHandler(HttpMediaTypeNotSupportedException::class)
+    fun mediaTypeNotSupported(ex: HttpMediaTypeNotSupportedException): ResponseEntity<ApiResponse<Nothing>> {
+        logWarn("HttpMediaTypeNotSupportedException: ${ex.message}", HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+        val errorMessage = msg("validation.media.type.not.supported")
+        return ApiResponseUtil.fail(errorMessage, null, ErrorCode.E005, null, ex, HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+    }
+
+    /**
+     * Accept 헤더에 맞는 응답 형식이 없거나 헤더를 해석할 수 없음.
+     * 응답을 쓸 때 Accept 를 다시 따지면 본문이 버려지거나 또 실패하므로 Content-Type 을 JSON 으로 고정한다.
+     */
+    @ExceptionHandler(HttpMediaTypeNotAcceptableException::class)
+    fun mediaTypeNotAcceptable(ex: HttpMediaTypeNotAcceptableException): ResponseEntity<ApiResponse<Nothing>> {
+        logWarn("HttpMediaTypeNotAcceptableException: ${ex.message}", HttpStatus.NOT_ACCEPTABLE)
+        val errorMessage = msg("validation.media.type.not.acceptable")
+        val response = ApiResponseUtil.fail<Nothing>(
+            errorMessage,
+            null,
+            ErrorCode.E005,
+            null,
+            ex,
+            HttpStatus.NOT_ACCEPTABLE,
+        )
+        return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(response.body)
     }
 
     /*
