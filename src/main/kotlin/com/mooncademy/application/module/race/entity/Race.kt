@@ -12,6 +12,7 @@ import jakarta.persistence.Id
 import jakarta.persistence.Index
 import jakarta.persistence.Table
 import jakarta.persistence.UniqueConstraint
+import org.hibernate.annotations.ColumnDefault
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -39,6 +40,8 @@ class Race(
     var source: RaceSource? = null,
     @Column(name = "source_id")
     var sourceId: Long? = null,
+    @Column(name = "short_name", length = 100)
+    var shortName: String? = null,
 ) : BaseTimeEntity() {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

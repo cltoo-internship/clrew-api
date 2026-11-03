@@ -2,11 +2,13 @@ package com.mooncademy.application.module.race.repositoryimpl
 
 import com.mooncademy.application.config.response.success.CustomPageImpl
 import com.mooncademy.application.module.community.entity.QCommunity.community
+import com.mooncademy.application.module.race.entity.QRace.race
+import com.mooncademy.application.module.race.dto.QRaceChallengeInfo
 import com.mooncademy.application.module.race.dto.QRaceDetailResponse
 import com.mooncademy.application.module.race.dto.QRaceSummaryResponse
+import com.mooncademy.application.module.race.dto.RaceChallengeInfo
 import com.mooncademy.application.module.race.dto.RaceDetailResponse
 import com.mooncademy.application.module.race.dto.RaceSummaryResponse
-import com.mooncademy.application.module.race.entity.QRace.race
 import com.querydsl.jpa.impl.JPAQueryFactory
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
@@ -70,4 +72,12 @@ class RaceRepositorySupport(
             .join(community).on(community.raceId.eq(race.id))
             .where(race.id.eq(raceId), race.deletedAt.isNull)
             .fetchOne()
+
+    fun findActiveRaceChallengeInfos(raceIds: List<Long>): List<RaceChallengeInfo> =
+        queryFactory
+            .select(QRaceChallengeInfo(race.id, race.name, race.startAt))
+            .from(race)
+            .where(race.id.`in`(raceIds), race.deletedAt.isNull)
+            .orderBy(race.startAt.asc(), race.id.asc())
+            .fetch()
 }

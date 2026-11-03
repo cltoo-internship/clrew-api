@@ -1,6 +1,7 @@
 package com.mooncademy.application.module.race.repository
 
 import com.mooncademy.application.module.race.dto.RaceDetailResponse
+import com.mooncademy.application.module.race.dto.RaceChallengeInfo
 import com.mooncademy.application.module.race.dto.RaceSummaryResponse
 import com.mooncademy.application.module.race.entity.Race
 import com.mooncademy.application.module.race.enums.RaceSource
@@ -35,4 +36,7 @@ class RaceRepository(
         raceRepositorySupport.findUpcomingRaceSummaries(keyword, today, pageable)
 
     fun findActiveRaceDetail(raceId: Long): RaceDetailResponse? = raceRepositorySupport.findActiveRaceDetail(raceId)
+
+    fun findActiveRaceChallengeInfos(raceIds: List<Long>): List<RaceChallengeInfo> =
+        raceRepositorySupport.findActiveRaceChallengeInfos(raceIds)
 }
