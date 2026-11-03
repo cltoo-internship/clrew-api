@@ -9,4 +9,5 @@ data class MyCertificationResponse(
     val runDate: LocalDate,
     val distanceKm: Double,
     val durationSeconds: Int,
+    val reactions: List<CertificationReactionResponse>,
 )

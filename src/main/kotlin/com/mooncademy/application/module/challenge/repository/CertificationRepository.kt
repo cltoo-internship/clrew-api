@@ -14,4 +14,7 @@ class CertificationRepository(
 
     fun findMyCertification(memberId: Long, certificationId: Long): Certification? =
         certificationJpaRepository.findByIdAndMemberId(certificationId, memberId)
+
+    fun existsCertification(id: Long): Boolean =
+        certificationJpaRepository.existsById(id)
 }
