@@ -8,6 +8,8 @@ import com.mooncademy.application.module.race.dto.RaceDetailResponse
 import com.mooncademy.application.module.race.dto.RaceSummaryResponse
 import com.mooncademy.application.module.race.entity.QRace.race
 import com.mooncademy.application.module.race.entity.QRaceBookmark.raceBookmark
+import com.querydsl.core.types.OrderSpecifier
+import com.querydsl.core.types.dsl.BooleanExpression
 import com.querydsl.core.types.dsl.Expressions
 import com.querydsl.core.types.dsl.NumberExpression
 import com.querydsl.jpa.JPAExpressions
@@ -21,13 +23,29 @@ import java.time.LocalDate
 class RaceRepositorySupport(
     private val queryFactory: JPAQueryFactory,
 ) {
-    fun findUpcomingRaceSummaries(keyword: String?, today: LocalDate, pageable: Pageable): Page<RaceSummaryResponse> {
-        val conditions = arrayOf(
-            race.deletedAt.isNull,
-            race.startAt.goe(today.atStartOfDay()),
-            keyword?.let { race.name.containsIgnoreCase(it).or(race.location.containsIgnoreCase(it)) },
+    fun findUpcomingRaceSummaries(keyword: String?, today: LocalDate, pageable: Pageable): Page<RaceSummaryResponse> =
+        findRaceSummaries(
+            conditions = arrayOf(race.deletedAt.isNull, race.startAt.goe(today.atStartOfDay()), containsKeyword(keyword)),
+            orders = arrayOf(race.startAt.asc(), race.id.asc()),
+            pageable = pageable,
         )
 
+    // 관리자용: 지난 대회까지 모두, 최근 대회부터
+    fun findRaceSummaries(keyword: String?, pageable: Pageable): Page<RaceSummaryResponse> =
+        findRaceSummaries(
+            conditions = arrayOf(race.deletedAt.isNull, containsKeyword(keyword)),
+            orders = arrayOf(race.startAt.desc(), race.id.desc()),
+            pageable = pageable,
+        )
+
+    private fun containsKeyword(keyword: String?): BooleanExpression? =
+        keyword?.let { race.name.containsIgnoreCase(it).or(race.location.containsIgnoreCase(it)) }
+
+    private fun findRaceSummaries(
+        conditions: Array<BooleanExpression?>,
+        orders: Array<OrderSpecifier<*>>,
+        pageable: Pageable,
+    ): Page<RaceSummaryResponse> {
         val content = queryFactory
             .select(
                 QRaceSummaryResponse(
@@ -43,7 +61,7 @@ class RaceRepositorySupport(
             )
             .from(race)
             .where(*conditions)
-            .orderBy(race.startAt.asc(), race.id.asc())
+            .orderBy(*orders)
             .offset(pageable.offset)
             .limit(pageable.pageSize.toLong())
             .fetch()

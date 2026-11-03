@@ -7,4 +7,5 @@ object RaceMessage {
     const val BOOKMARK_RACE_SUCCESS = "관심 이벤트로 등록했습니다."
     const val UNBOOKMARK_RACE_SUCCESS = "관심 이벤트에서 삭제했습니다."
     const val FETCH_RACES_SUCCESS = "대회 정보를 가져왔습니다."
+    const val UPDATE_RACE_SUCCESS = "대회 정보를 수정했습니다."
 }

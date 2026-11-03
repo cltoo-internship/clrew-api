@@ -1,6 +1,7 @@
 package com.mooncademy.application.module.race.entity
 
 import com.mooncademy.application.module.common.entity.BaseTimeEntity
+import com.mooncademy.application.module.race.dto.RaceUpdateRequest
 import com.mooncademy.application.module.race.enums.RaceSource
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
@@ -50,6 +51,9 @@ class Race(
     @Column(name = "deleted_at")
     var deletedAt: LocalDateTime? = null
 
+    @Column(name = "admin_edited_at")
+    var adminEditedAt: LocalDateTime? = null
+
     fun overwriteWith(race: Race) {
         name = race.name
         location = race.location
@@ -58,6 +62,17 @@ class Race(
         registrationStartDate = race.registrationStartDate
         registrationEndDate = race.registrationEndDate
         registrationUrl = race.registrationUrl
+    }
+
+    fun updateByAdmin(request: RaceUpdateRequest, now: LocalDateTime) {
+        name = request.name.trim()
+        location = request.location.trim()
+        startAt = request.startAt
+        imageUrl = request.imageUrl?.trim()?.takeIf { it.isNotEmpty() }
+        registrationStartDate = request.registrationStartDate
+        registrationEndDate = request.registrationEndDate
+        registrationUrl = request.registrationUrl?.trim()?.takeIf { it.isNotEmpty() }
+        adminEditedAt = now
     }
 
     companion object {
