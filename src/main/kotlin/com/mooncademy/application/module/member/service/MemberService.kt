@@ -7,7 +7,6 @@ import com.mooncademy.application.module.member.dto.OnboardingRequest
 import com.mooncademy.application.module.member.exception.MemberException
 import com.mooncademy.application.module.member.repository.MemberInterestKeywordRepository
 import com.mooncademy.application.module.member.repository.MemberRepository
-import com.mooncademy.application.module.race.bo.RaceBookmarkBo
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -15,11 +14,13 @@ import org.springframework.transaction.annotation.Transactional
 class MemberService(
     private val memberRepository: MemberRepository,
     private val memberInterestKeywordRepository: MemberInterestKeywordRepository,
-    private val raceBookmarkBo: RaceBookmarkBo,
 ) {
     @Transactional(readOnly = true)
-    fun getMyProfile(memberId: Long): MyProfileResponse =
-        memberRepository.findMyProfileByMemberId(memberId) ?: throw MemberException.MemberNotFoundException()
+    fun getMyProfile(memberId: Long): MyProfileResponse {
+        val myProfile =
+            memberRepository.findMyProfileByMemberId(memberId) ?: throw MemberException.MemberNotFoundException()
+        return myProfile.copy(interestKeywords = memberInterestKeywordRepository.findKeywordsByMemberId(memberId))
+    }
 
     @Transactional(readOnly = true)
     fun getMemberProfile(memberId: Long): MemberProfileResponse =
@@ -40,7 +41,5 @@ class MemberService(
         (keywords - existingKeywords).forEach {
             memberInterestKeywordRepository.saveMemberInterestKeywordIgnoringDuplicate(memberId, it)
         }
-
-        raceBookmarkBo.bookmarkRacesForMember(memberId, request.bookmarkedRaceIds.toSet())
     }
 }

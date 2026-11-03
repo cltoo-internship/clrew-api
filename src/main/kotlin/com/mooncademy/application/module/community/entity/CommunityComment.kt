@@ -13,7 +13,10 @@ import java.time.LocalDateTime
 @Entity
 @Table(
     name = "community_comment",
-    indexes = [Index(name = "idx_community_comment_community_post_id", columnList = "community_post_id")],
+    indexes = [
+        Index(name = "idx_community_comment_community_post_id", columnList = "community_post_id"),
+        Index(name = "idx_community_comment_member_id_community_post_id", columnList = "member_id, community_post_id"),
+    ],
 )
 class CommunityComment(
     @Column(name = "community_post_id")

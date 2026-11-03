@@ -13,4 +13,7 @@ object CommunityMessage {
     const val GET_COMMUNITY_COMMENTS_SUCCESS = "댓글 목록을 조회했습니다."
     const val CREATE_COMMUNITY_COMMENT_SUCCESS = "댓글을 등록했습니다."
     const val DELETE_COMMUNITY_COMMENT_SUCCESS = "댓글을 삭제했습니다."
+    const val GET_MY_COMMUNITY_ACTIVITY_SUCCESS = "내 커뮤니티 활동을 조회했습니다."
+    const val GET_MY_COMMUNITY_POSTS_SUCCESS = "내가 쓴 게시글 목록을 조회했습니다."
+    const val GET_MY_COMMENTED_COMMUNITY_POSTS_SUCCESS = "내가 댓글 단 게시글 목록을 조회했습니다."
 }

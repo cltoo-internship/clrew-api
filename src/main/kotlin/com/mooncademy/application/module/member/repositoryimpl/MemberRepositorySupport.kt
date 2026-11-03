@@ -16,7 +16,16 @@ class MemberRepositorySupport(
 ) {
     fun findMyProfileByMemberId(memberId: Long): MyProfileResponse? =
         queryFactory
-            .select(QMyProfileResponse(member.id, member.email, member.name, member.role, member.createdAt))
+            .select(
+                QMyProfileResponse(
+                    member.id,
+                    member.email,
+                    member.name,
+                    member.role,
+                    member.runningPace,
+                    member.createdAt,
+                ),
+            )
             .from(member)
             .where(member.id.eq(memberId), member.deletedAt.isNull)
             .fetchOne()
