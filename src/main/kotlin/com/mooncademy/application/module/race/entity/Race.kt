@@ -2,6 +2,7 @@ package com.mooncademy.application.module.race.entity
 
 import com.mooncademy.application.module.common.entity.BaseTimeEntity
 import com.mooncademy.application.module.race.dto.RaceUpdateRequest
+import com.mooncademy.application.module.race.enums.RaceProductType
 import com.mooncademy.application.module.race.enums.RaceSource
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
@@ -42,6 +43,13 @@ class Race(
     var source: RaceSource? = null,
     @Column(name = "source_id")
     var sourceId: Long? = null,
+    // 이 컬럼이 생기기 전에 저장된 대회는 null 이다 (다시 가져오면 채워진다)
+    @Enumerated(EnumType.STRING)
+    @Column(name = "product_type", length = 40)
+    var productType: RaceProductType? = null,
+    // 코스 거리 목록을 COURSE_DELIMITER 로 이은 값. 없으면 null
+    @Column(name = "courses", length = 500)
+    var courses: String? = null,
 ) : BaseTimeEntity() {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -62,6 +70,8 @@ class Race(
         registrationStartDate = race.registrationStartDate
         registrationEndDate = race.registrationEndDate
         registrationUrl = race.registrationUrl
+        productType = race.productType
+        courses = race.courses
     }
 
     fun updateByAdmin(request: RaceUpdateRequest, now: LocalDateTime) {
@@ -77,5 +87,13 @@ class Race(
 
     companion object {
         const val UQ_RACE_SOURCE_SOURCE_ID = "uq_race_source_source_id"
+
+        private const val COURSE_DELIMITER = "|"
+
+        fun joinCourses(courses: List<String>): String? =
+            courses.distinct().takeIf { it.isNotEmpty() }?.joinToString(COURSE_DELIMITER)
+
+        fun splitCourses(courses: String?): List<String> =
+            courses?.split(COURSE_DELIMITER)?.filter { it.isNotBlank() }.orEmpty()
     }
 }

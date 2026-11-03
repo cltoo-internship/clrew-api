@@ -18,7 +18,7 @@ data class CltooProduct(
     val category: CltooProductCategory,
     val categoryRace: Boolean = false,
     val categoryRunGyeongGi: Boolean = false,
-    val runGyeongGiCategory: CltooRunGyeongGiCategory = CltooRunGyeongGiCategory.UNDEFINED,
+    val runGyeongGiCategory: CltooRunGyeongGiCategory? = null,
     val language: CltooProductLanguage,
     val status: CltooProductStatus,
     // FIRST_COME(선착순) / PARTICIPANT_SELECTION(참여자 선정형)
@@ -38,12 +38,12 @@ data class CltooProduct(
     val contestDate: LocalDate? = null,
     val contestAddress: String? = null,
     // 출발확정 뱃지
-    val departureConfirmed: Boolean = false,
-    val minParticipants: Int = 0,
-    // 0 이면 정원 표시 없음
-    val maxParticipants: Int = 0,
-    val usedQuantity: Int = 0,
-    val totalQuantity: Int = 0,
+    val departureConfirmed: Boolean? = null,
+    val minParticipants: Int? = null,
+    // 0 또는 null 이면 정원 표시 없음
+    val maxParticipants: Int? = null,
+    val usedQuantity: Int? = null,
+    val totalQuantity: Int? = null,
     val courses: List<CltooProductCourse> = emptyList(),
     val images: List<CltooProductImage> = emptyList(),
     val tags: List<CltooProductTag> = emptyList(),

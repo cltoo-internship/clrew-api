@@ -57,6 +57,8 @@ class RaceRepositorySupport(
                     race.registrationStartDate,
                     race.registrationEndDate,
                     countBookmarkedMembersOfRace(),
+                    race.productType,
+                    race.courses,
                 ),
             )
             .from(race)
@@ -89,6 +91,8 @@ class RaceRepositorySupport(
                     race.registrationUrl,
                     countBookmarkedMembersOfRace(),
                     community.id,
+                    race.productType,
+                    race.courses,
                 ),
             )
             .from(race)
