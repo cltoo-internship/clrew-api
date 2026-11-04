@@ -27,4 +27,12 @@ class MemberBo(
 
     fun findActiveMemberCredentialByEmail(email: String): MemberCredential? =
         memberRepository.findMemberCredentialByEmail(email)
+
+    /** 회원 id 별 닉네임. 없거나 탈퇴한 회원은 결과에 없다. */
+    fun findMemberNames(memberIds: List<Long>): Map<Long, String> {
+        if (memberIds.isEmpty()) {
+            return emptyMap()
+        }
+        return memberRepository.findActiveMemberNames(memberIds.distinct()).associate { it.id to it.name }
+    }
 }

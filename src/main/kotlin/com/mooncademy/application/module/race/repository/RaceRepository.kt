@@ -1,5 +1,6 @@
 package com.mooncademy.application.module.race.repository
 
+import com.mooncademy.application.module.race.dto.RaceChallengeInfo
 import com.mooncademy.application.module.race.dto.RaceDetailResponse
 import com.mooncademy.application.module.race.dto.RaceSummaryResponse
 import com.mooncademy.application.module.race.entity.Race
@@ -41,5 +42,13 @@ class RaceRepository(
 
     fun findActiveRaceDetail(raceId: Long): RaceDetailResponse? = raceRepositorySupport.findActiveRaceDetail(raceId)
 
+    fun findActiveRaceChallengeInfos(raceIds: List<Long>): List<RaceChallengeInfo> =
+        raceRepositorySupport.findActiveRaceChallengeInfos(raceIds)
+
+    fun findUpcomingRaceChallengeInfos(today: LocalDate): List<RaceChallengeInfo> =
+        raceRepositorySupport.findUpcomingRaceChallengeInfos(today)
+
+    fun findRaceChallengeInfoIncludingDeleted(raceId: Long): RaceChallengeInfo? =
+        raceRepositorySupport.findRaceChallengeInfoIncludingDeleted(raceId)
     fun countActiveRacesByIds(raceIds: Collection<Long>): Long = raceRepositorySupport.countActiveRacesByIds(raceIds)
 }

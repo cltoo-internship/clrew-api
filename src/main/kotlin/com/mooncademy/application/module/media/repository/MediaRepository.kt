@@ -7,5 +7,7 @@ import org.springframework.stereotype.Component
 class MediaRepository(
     private val mediaJpaRepository: MediaJpaRepository,
 ) {
+    fun findActiveMedias(ids: List<Long>): List<Media> = mediaJpaRepository.findAllByIdInAndDeletedAtIsNull(ids)
+
     fun saveMedia(media: Media): Media = mediaJpaRepository.saveAndFlush(media)
 }

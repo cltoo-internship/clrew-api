@@ -1,6 +1,7 @@
 package com.mooncademy.application.module.member.repository
 
 import com.mooncademy.application.module.member.dto.MemberCredential
+import com.mooncademy.application.module.member.dto.MemberNameInfo
 import com.mooncademy.application.module.member.dto.MemberProfileResponse
 import com.mooncademy.application.module.member.dto.MyProfileResponse
 import com.mooncademy.application.module.member.entity.Member
@@ -40,4 +41,7 @@ class MemberRepository(
 
     fun findMemberProfileByMemberId(memberId: Long): MemberProfileResponse? =
         memberRepositorySupport.findMemberProfileByMemberId(memberId)
+
+    fun findActiveMemberNames(memberIds: List<Long>): List<MemberNameInfo> =
+        memberRepositorySupport.findActiveMemberNames(memberIds)
 }
