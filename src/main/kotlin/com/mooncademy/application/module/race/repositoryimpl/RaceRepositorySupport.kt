@@ -2,8 +2,10 @@ package com.mooncademy.application.module.race.repositoryimpl
 
 import com.mooncademy.application.config.response.success.CustomPageImpl
 import com.mooncademy.application.module.community.entity.QCommunity.community
+import com.mooncademy.application.module.race.dto.QRaceChallengeInfo
 import com.mooncademy.application.module.race.dto.QRaceDetailResponse
 import com.mooncademy.application.module.race.dto.QRaceSummaryResponse
+import com.mooncademy.application.module.race.dto.RaceChallengeInfo
 import com.mooncademy.application.module.race.dto.RaceDetailResponse
 import com.mooncademy.application.module.race.dto.RaceSummaryResponse
 import com.mooncademy.application.module.race.entity.QRace.race
@@ -98,6 +100,30 @@ class RaceRepositorySupport(
             .from(race)
             .join(community).on(community.raceId.eq(race.id))
             .where(race.id.eq(raceId), race.deletedAt.isNull)
+            .fetchOne()
+
+    fun findActiveRaceChallengeInfos(raceIds: List<Long>): List<RaceChallengeInfo> =
+        queryFactory
+            .select(QRaceChallengeInfo(race.id, race.name, race.startAt))
+            .from(race)
+            .where(race.id.`in`(raceIds), race.deletedAt.isNull)
+            .orderBy(race.startAt.asc(), race.id.asc())
+            .fetch()
+
+    fun findUpcomingRaceChallengeInfos(today: LocalDate): List<RaceChallengeInfo> =
+        queryFactory
+            .select(QRaceChallengeInfo(race.id, race.name, race.startAt))
+            .from(race)
+            .where(race.startAt.goe(today.atStartOfDay()), race.deletedAt.isNull)
+            .orderBy(race.startAt.asc(), race.id.asc())
+            .fetch()
+
+    // 지난 인증 기록을 보여 줄 때 쓰므로 soft delete 된 대회도 돌려준다
+    fun findRaceChallengeInfoIncludingDeleted(raceId: Long): RaceChallengeInfo? =
+        queryFactory
+            .select(QRaceChallengeInfo(race.id, race.name, race.startAt))
+            .from(race)
+            .where(race.id.eq(raceId))
             .fetchOne()
 
     private fun countBookmarkedMembersOfRace(): NumberExpression<Long> =
