@@ -1,5 +1,6 @@
 package com.mooncademy.application.module.race.dto
 
+import com.fasterxml.jackson.annotation.JsonIgnore
 import jakarta.validation.constraints.AssertTrue
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
@@ -32,6 +33,8 @@ data class RaceUpdateRequest(
     @field:Pattern(regexp = "^https?://.*", message = "참가 신청 주소는 http(s):// 로 시작해야 합니다.")
     val registrationUrl: String?,
 ) {
+    // 검증 전용 값이라 API 스펙과 요청 본문에 드러나지 않게 한다
+    @get:JsonIgnore
     @get:AssertTrue(message = "접수 마감일은 접수 시작일보다 빠를 수 없습니다.")
     val isRegistrationPeriodValid: Boolean
         get() = registrationStartDate == null || registrationEndDate == null || !registrationEndDate.isBefore(registrationStartDate)

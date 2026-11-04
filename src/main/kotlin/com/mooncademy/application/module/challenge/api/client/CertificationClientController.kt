@@ -13,6 +13,7 @@ import jakarta.validation.constraints.Digits
 import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.NotEmpty
 import jakarta.validation.constraints.Positive
+import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.validation.annotation.Validated
@@ -29,7 +30,7 @@ import org.springframework.web.multipart.MultipartFile
 class CertificationClientController(
     private val certificationService: CertificationService,
 ) {
-    @PostMapping
+    @PostMapping(consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
     fun createCertification(
         @AuthenticationPrincipal authenticatedMember: AuthenticatedMember,
         @RequestParam
