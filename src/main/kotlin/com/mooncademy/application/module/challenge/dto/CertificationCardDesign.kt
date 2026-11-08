@@ -15,7 +15,7 @@ data class CertificationCardDesign @QueryProjection constructor(
     val record: CardRecord?,
 
     @field:Valid
-    @field:Size(max = 10, message = "스티커는 10개까지 넣을 수 있어요.")
+    @field:Size(max = 3, message = "스티커는 3개까지 넣을 수 있어요.")
     val stickers: List<CardSticker>,
 ) {
     companion object {
