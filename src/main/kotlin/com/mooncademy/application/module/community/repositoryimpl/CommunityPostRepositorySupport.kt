@@ -3,10 +3,12 @@ package com.mooncademy.application.module.community.repositoryimpl
 import com.mooncademy.application.config.response.success.CustomPageImpl
 import com.mooncademy.application.module.community.dto.CommunityPostDetailResponse
 import com.mooncademy.application.module.community.dto.CommunityPostSummaryResponse
+import com.mooncademy.application.module.community.dto.LatestCommunityPostResponse
 import com.mooncademy.application.module.community.dto.MyCommentedPostResponse
 import com.mooncademy.application.module.community.dto.MyCommunityPostResponse
 import com.mooncademy.application.module.community.dto.QCommunityPostDetailResponse
 import com.mooncademy.application.module.community.dto.QCommunityPostSummaryResponse
+import com.mooncademy.application.module.community.dto.QLatestCommunityPostResponse
 import com.mooncademy.application.module.community.dto.QMyCommentedPostResponse
 import com.mooncademy.application.module.community.dto.QMyCommunityPostResponse
 import com.mooncademy.application.module.community.entity.QCommunity.community
@@ -122,6 +124,22 @@ class CommunityPostRepositorySupport(
                 communityPost.deletedAt.isNull,
             )
             .fetchOne()
+
+    // communityPostIds 는 communityPostJpaRepository.findLatestCommunityPostIds 결과라 커뮤니티마다 최대 3행이다
+    fun findLatestCommunityPosts(communityPostIds: List<Long>): List<LatestCommunityPostResponse> =
+        queryFactory
+            .select(
+                QLatestCommunityPostResponse(
+                    communityPost.id,
+                    communityPost.communityId,
+                    communityPost.title,
+                    countActiveCommentsOfPost(),
+                ),
+            )
+            .from(communityPost)
+            .where(communityPost.id.`in`(communityPostIds))
+            .orderBy(communityPost.id.desc())
+            .fetch()
 
     private fun isMyActiveCommunityPost(memberId: Long) =
         arrayOf(communityPost.memberId.eq(memberId), communityPost.deletedAt.isNull, community.deletedAt.isNull)

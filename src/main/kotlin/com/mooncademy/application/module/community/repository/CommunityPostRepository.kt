@@ -2,6 +2,7 @@ package com.mooncademy.application.module.community.repository
 
 import com.mooncademy.application.module.community.dto.CommunityPostDetailResponse
 import com.mooncademy.application.module.community.dto.CommunityPostSummaryResponse
+import com.mooncademy.application.module.community.dto.LatestCommunityPostResponse
 import com.mooncademy.application.module.community.dto.MyCommentedPostResponse
 import com.mooncademy.application.module.community.dto.MyCommunityPostResponse
 import com.mooncademy.application.module.community.entity.CommunityPost
@@ -55,4 +56,16 @@ class CommunityPostRepository(
 
     fun findMyActiveCommentedCommunityPosts(memberId: Long, pageable: Pageable): Page<MyCommentedPostResponse> =
         communityPostRepositorySupport.findMyActiveCommentedCommunityPosts(memberId, pageable)
+
+    /** 커뮤니티마다 최신 글 limit 개를 최신순으로. IN 절에 빈 목록이 들어가지 않도록 먼저 return 한다. */
+    fun findLatestCommunityPosts(communityIds: List<Long>, limit: Int): List<LatestCommunityPostResponse> {
+        if (communityIds.isEmpty()) {
+            return emptyList()
+        }
+        val communityPostIds = communityPostJpaRepository.findLatestCommunityPostIds(communityIds, limit)
+        if (communityPostIds.isEmpty()) {
+            return emptyList()
+        }
+        return communityPostRepositorySupport.findLatestCommunityPosts(communityPostIds)
+    }
 }

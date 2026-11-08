@@ -110,6 +110,7 @@ class ChallengeWeekBo(
     companion object {
         // 목표 인원은 달성자 수 기준 5명 단위로 올라간다
         private const val GOAL_UNIT = 5
+
         // 시안 E5 "오늘 인증 인원: 프로필 최대 4개 겹침"
         private const val TODAY_CERTIFIED_MEMBER_LIMIT = 4
     }
