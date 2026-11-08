@@ -6,8 +6,7 @@ enum class CertificationTemplate(
 ) {
     PHOTO(0),
     BASIC(2),
-    LIGHTNING(3),
-    BIB(2),
     CHARACTER_1(2),
     CHARACTER_2(2),
+    CHARACTER_COLOR(7),
 }
