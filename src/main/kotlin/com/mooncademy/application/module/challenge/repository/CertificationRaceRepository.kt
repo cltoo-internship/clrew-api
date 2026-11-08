@@ -38,6 +38,9 @@ class CertificationRaceRepository(
     fun countCertifiedMembersOn(raceId: Long, runDate: LocalDate): Long =
         certificationRaceJpaRepository.countByRaceIdAndRunDate(raceId, runDate)
 
+    fun findLatestCertifiedMemberIdsOn(raceId: Long, runDate: LocalDate, limit: Long): List<Long> =
+        certificationRaceRepositorySupport.findLatestCertifiedMemberIdsOn(raceId, runDate, limit)
+
     fun findRaceCertificationIds(raceId: Long, pageable: Pageable): Page<Long> =
         certificationRaceRepositorySupport.findRaceCertificationIds(raceId, pageable)
 

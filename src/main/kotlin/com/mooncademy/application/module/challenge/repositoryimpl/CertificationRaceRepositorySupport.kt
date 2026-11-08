@@ -9,6 +9,7 @@ import com.querydsl.jpa.impl.JPAQueryFactory
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Component
+import java.time.LocalDate
 
 @Component
 class CertificationRaceRepositorySupport(
@@ -44,6 +45,16 @@ class CertificationRaceRepositorySupport(
             .from(certificationRace)
             .where(certificationRace.raceId.eq(raceId))
             .fetchOne() ?: 0
+
+    /** (race_id, member_id, run_date) 유니크라 그날 인증한 회원은 1행씩이다. id 가 클수록 최근 인증이다. */
+    fun findLatestCertifiedMemberIdsOn(raceId: Long, runDate: LocalDate, limit: Long): List<Long> =
+        queryFactory
+            .select(certificationRace.memberId)
+            .from(certificationRace)
+            .where(certificationRace.raceId.eq(raceId), certificationRace.runDate.eq(runDate))
+            .orderBy(certificationRace.id.desc())
+            .limit(limit)
+            .fetch()
 
     fun findRaceCertificationIds(raceId: Long, pageable: Pageable): Page<Long> {
         val content = queryFactory
