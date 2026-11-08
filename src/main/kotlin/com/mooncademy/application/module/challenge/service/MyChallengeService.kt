@@ -2,6 +2,8 @@ package com.mooncademy.application.module.challenge.service
 
 import com.mooncademy.application.module.challenge.bo.CertificationReactionBo
 import com.mooncademy.application.module.challenge.bo.ChallengeSchedule
+import com.mooncademy.application.module.challenge.bo.ChallengeWeekBo
+import com.mooncademy.application.module.challenge.dto.BookmarkedRaceChallengeResponse
 import com.mooncademy.application.module.challenge.dto.CertificationCardDesign
 import com.mooncademy.application.module.challenge.dto.CertificationReactionResponse
 import com.mooncademy.application.module.challenge.dto.MyCertificationResponse
@@ -17,6 +19,7 @@ import com.mooncademy.application.module.challenge.repository.CertificationRaceR
 import com.mooncademy.application.module.challenge.repository.CertificationRepository
 import com.mooncademy.application.module.media.bo.MediaBo
 import com.mooncademy.application.module.race.bo.RaceBo
+import com.mooncademy.application.module.race.bo.RaceBookmarkBo
 import com.mooncademy.application.module.race.dto.RaceChallengeInfo
 import com.mooncademy.application.module.race.exception.RaceException
 import com.mooncademy.application.util.DateTimeUtils
@@ -30,7 +33,9 @@ class MyChallengeService(
     private val certificationRepository: CertificationRepository,
     private val certificationRaceRepository: CertificationRaceRepository,
     private val certificationReactionBo: CertificationReactionBo,
+    private val challengeWeekBo: ChallengeWeekBo,
     private val raceBo: RaceBo,
+    private val raceBookmarkBo: RaceBookmarkBo,
     private val mediaBo: MediaBo,
 ) {
     /** 내가 한 번이라도 인증한 대회. 진행 중인 대회(대회일 가까운 순) 다음에 종료된 대회(최근 순)가 온다. */
@@ -115,6 +120,25 @@ class MyChallengeService(
         return raceBo.findActiveRaceChallengeInfos(myCertificationRacesByRaceId.keys.toList())
             .filter { !it.startAt.toLocalDate().isBefore(today) }
             .map { toMyChallengeRaceResponse(it, myCertificationRacesByRaceId.getValue(it.id), today) }
+    }
+
+    /** 관심 등록한 대회 중 진행 중인 주차가 있는 대회를 대회일 가까운 순으로. 시작 전, 종료된 대회는 빠진다. */
+    @Transactional(readOnly = true)
+    fun getBookmarkedRaceChallenges(memberId: Long): List<BookmarkedRaceChallengeResponse> {
+        val today = LocalDate.now(DateTimeUtils.SEOUL_ZONE)
+        val bookmarkedRaces = raceBookmarkBo.findBookmarkedRaceChallengeInfos(memberId, today)
+        val currentWeekByRaceId = challengeWeekBo.findCurrentWeeks(bookmarkedRaces, memberId, today)
+
+        return bookmarkedRaces.mapNotNull { race ->
+            currentWeekByRaceId[race.id]?.let { currentWeek ->
+                BookmarkedRaceChallengeResponse(
+                    raceId = race.id,
+                    name = race.name,
+                    startAt = race.startAt,
+                    currentWeek = currentWeek,
+                )
+            }
+        }
     }
 
     private fun toMyChallengeRaceResponse(

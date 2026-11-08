@@ -3,13 +3,14 @@ package com.mooncademy.application.module.challenge.repositoryimpl
 import com.mooncademy.application.config.response.success.CustomPageImpl
 import com.mooncademy.application.module.challenge.dto.MyCertifiedRaceResponse
 import com.mooncademy.application.module.challenge.dto.QMyCertifiedRaceResponse
+import com.mooncademy.application.module.challenge.dto.QRaceMemberCertificationCount
+import com.mooncademy.application.module.challenge.dto.RaceMemberCertificationCount
 import com.mooncademy.application.module.challenge.entity.QCertificationRace.certificationRace
 import com.mooncademy.application.module.race.entity.QRace.race
 import com.querydsl.jpa.impl.JPAQueryFactory
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Component
-import java.time.LocalDate
 
 @Component
 class CertificationRaceRepositorySupport(
@@ -39,22 +40,34 @@ class CertificationRaceRepositorySupport(
             .groupBy(certificationRace.memberId)
             .fetch()
 
+    /**
+     * 대회마다 진행 중인 주차가 달라 (race_id, week_number) 조건을 OR 로 묶는다.
+     * 예: {A=3, B=5} → (race_id = A and week_number = 3) or (race_id = B and week_number = 5)
+     */
+    fun findMemberCertificationCountsInWeeks(weekNumberByRaceId: Map<Long, Int>): List<RaceMemberCertificationCount> {
+        if (weekNumberByRaceId.isEmpty()) {
+            return emptyList()
+        }
+        val raceWeekCondition = weekNumberByRaceId
+            .map { (raceId, weekNumber) ->
+                certificationRace.raceId.eq(raceId).and(certificationRace.weekNumber.eq(weekNumber))
+            }
+            .reduce { condition, next -> condition.or(next) }
+
+        return queryFactory
+            .select(QRaceMemberCertificationCount(certificationRace.raceId, certificationRace.count()))
+            .from(certificationRace)
+            .where(raceWeekCondition)
+            .groupBy(certificationRace.raceId, certificationRace.memberId)
+            .fetch()
+    }
+
     fun countCertifiedMembers(raceId: Long): Long =
         queryFactory
             .select(certificationRace.memberId.countDistinct())
             .from(certificationRace)
             .where(certificationRace.raceId.eq(raceId))
             .fetchOne() ?: 0
-
-    /** (race_id, member_id, run_date) 유니크라 그날 인증한 회원은 1행씩이다. id 가 클수록 최근 인증이다. */
-    fun findLatestCertifiedMemberIdsOn(raceId: Long, runDate: LocalDate, limit: Long): List<Long> =
-        queryFactory
-            .select(certificationRace.memberId)
-            .from(certificationRace)
-            .where(certificationRace.raceId.eq(raceId), certificationRace.runDate.eq(runDate))
-            .orderBy(certificationRace.id.desc())
-            .limit(limit)
-            .fetch()
 
     fun findRaceCertificationIds(raceId: Long, pageable: Pageable): Page<Long> {
         val content = queryFactory

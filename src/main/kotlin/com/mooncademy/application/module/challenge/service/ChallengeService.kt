@@ -3,15 +3,13 @@ package com.mooncademy.application.module.challenge.service
 import com.mooncademy.application.config.response.success.CustomPageImpl
 import com.mooncademy.application.module.challenge.bo.CertificationFeedBo
 import com.mooncademy.application.module.challenge.bo.ChallengeSchedule
+import com.mooncademy.application.module.challenge.bo.ChallengeWeekBo
 import com.mooncademy.application.module.challenge.dto.CertificationFeedResponse
 import com.mooncademy.application.module.challenge.dto.ChallengePreviousWeekResponse
 import com.mooncademy.application.module.challenge.dto.ChallengeSummaryResponse
-import com.mooncademy.application.module.challenge.dto.ChallengeWeekResponse
 import com.mooncademy.application.module.challenge.dto.HomeCertificationFeedResponse
-import com.mooncademy.application.module.challenge.dto.TodayCertifiedMemberResponse
 import com.mooncademy.application.module.challenge.enums.ChallengeMission
 import com.mooncademy.application.module.challenge.repository.CertificationRaceRepository
-import com.mooncademy.application.module.member.bo.MemberBo
 import com.mooncademy.application.module.race.bo.RaceBo
 import com.mooncademy.application.module.race.dto.RaceChallengeInfo
 import com.mooncademy.application.module.race.exception.RaceException
@@ -26,8 +24,8 @@ import java.time.LocalDate
 class ChallengeService(
     private val certificationRaceRepository: CertificationRaceRepository,
     private val certificationFeedBo: CertificationFeedBo,
+    private val challengeWeekBo: ChallengeWeekBo,
     private val raceBo: RaceBo,
-    private val memberBo: MemberBo,
 ) {
     /** memberId 가 null 이면 비회원이라 내 값은 0 과 false 로 내려 준다. */
     @Transactional(readOnly = true)
@@ -43,7 +41,8 @@ class ChallengeService(
             endDate = raceDate,
             certificationClosedAt = ChallengeSchedule.findCertificationClosedAt(raceDate),
             finalCertifiedCount = certificationRaceRepository.countCertifiedMembers(raceId),
-            currentWeek = currentWeekNumber?.let { toChallengeWeekResponse(raceId, raceDate, it, memberId, today) },
+            // 챌린지 시작 전이거나 끝난 대회는 challengeWeekBo.findCurrentWeeks 결과에 없어 null 이 된다
+            currentWeek = challengeWeekBo.findCurrentWeeks(listOf(race), memberId, today)[race.id],
             // 1주차에는 직전 주차가 없고, 대회가 끝나면 지난 주차 대신 최종 인증 인원을 보여 준다
             previousWeek = currentWeekNumber
                 ?.takeIf { it > 1 }
@@ -116,52 +115,6 @@ class ChallengeService(
         raceBo.findActiveRaceChallengeInfos(listOf(raceId)).singleOrNull()
             ?: throw RaceException.RaceNotFoundException()
 
-    private fun toChallengeWeekResponse(
-        raceId: Long,
-        raceDate: LocalDate,
-        weekNumber: Int,
-        memberId: Long?,
-        today: LocalDate,
-    ): ChallengeWeekResponse {
-        val mission = ChallengeMission.ofWeekNumber(weekNumber)
-        val weekAchievedCount = certificationRaceRepository.findMemberCertificationCountsInWeek(raceId, weekNumber)
-            .count { it >= mission.requiredCount }
-        val myCertificationRaces = memberId
-            ?.let { certificationRaceRepository.findMyCertificationRacesInRace(it, raceId) }
-            .orEmpty()
-        val myCertificationCount = myCertificationRaces.count { it.weekNumber == weekNumber }
-        val certifiedTodayByMe = myCertificationRaces.any { it.runDate == today }
-        val weekAchievedByMe = myCertificationCount >= mission.requiredCount
-
-        return ChallengeWeekResponse(
-            weekNumber = weekNumber,
-            missionTitle = mission.title,
-            missionDescription = mission.description,
-            startDate = ChallengeSchedule.findWeekStartDate(raceDate, weekNumber),
-            endDate = ChallengeSchedule.findWeekEndDate(raceDate, weekNumber),
-            requiredCount = mission.requiredCount,
-            todayCertifiedCount = certificationRaceRepository.countCertifiedMembersOn(raceId, today),
-            todayCertifiedMembers = findTodayCertifiedMembers(raceId, today),
-            weekAchievedCount = weekAchievedCount,
-            goalCount = (weekAchievedCount / GOAL_UNIT + 1) * GOAL_UNIT,
-            myCertificationCount = myCertificationCount,
-            certifiedTodayByMe = certifiedTodayByMe,
-            weekAchievedByMe = weekAchievedByMe,
-            certifiableToday = !ChallengeSchedule.isFinalWeekBeforeRaceDay(weekNumber, raceDate, today) &&
-                !certifiedTodayByMe &&
-                !weekAchievedByMe,
-        )
-    }
-
-    private fun findTodayCertifiedMembers(raceId: Long, today: LocalDate): List<TodayCertifiedMemberResponse> {
-        val memberIds = certificationRaceRepository.findLatestCertifiedMemberIdsOn(raceId, today,
-            TODAY_CERTIFIED_MEMBER_LIMIT)
-        val memberNameById = memberBo.findMemberNames(memberIds)
-
-        return memberIds.map { memberId ->
-            TodayCertifiedMemberResponse(memberId = memberId, memberName = memberNameById[memberId]) }
-    }
-
     private fun toChallengePreviousWeekResponse(
         raceId: Long,
         raceDate: LocalDate,
@@ -181,9 +134,6 @@ class ChallengeService(
     }
 
     companion object {
-        // 목표 인원은 달성자 수 기준 5명 단위로 올라간다
-        private const val GOAL_UNIT = 5
         private const val HOME_FEED_SIZE = 6L
-        private const val TODAY_CERTIFIED_MEMBER_LIMIT = 4L
     }
 }

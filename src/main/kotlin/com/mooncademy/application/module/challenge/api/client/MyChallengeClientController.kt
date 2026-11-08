@@ -1,6 +1,7 @@
 package com.mooncademy.application.module.challenge.api.client
 
 import com.mooncademy.application.module.auth.dto.AuthenticatedMember
+import com.mooncademy.application.module.challenge.dto.BookmarkedRaceChallengeResponse
 import com.mooncademy.application.module.challenge.dto.CertifiableWeekResponse
 import com.mooncademy.application.module.challenge.dto.MyCertificationResponse
 import com.mooncademy.application.module.challenge.dto.MyCertifiedRacesResponse
@@ -73,5 +74,14 @@ class MyChallengeClientController(
         ApiResponseUtil.readSuccess(
             data = myChallengeService.getMyChallengeRaces(authenticatedMember.memberId),
             message = ChallengeMessage.GET_MY_CHALLENGE_RACES_SUCCESS,
+        )
+
+    @GetMapping("/race-bookmarks/challenges")
+    fun getBookmarkedRaceChallenges(
+        @AuthenticationPrincipal authenticatedMember: AuthenticatedMember,
+    ): ResponseEntity<ApiResponse<List<BookmarkedRaceChallengeResponse>>> =
+        ApiResponseUtil.readSuccess(
+            data = myChallengeService.getBookmarkedRaceChallenges(authenticatedMember.memberId),
+            message = ChallengeMessage.GET_BOOKMARKED_RACE_CHALLENGES_SUCCESS,
         )
 }
