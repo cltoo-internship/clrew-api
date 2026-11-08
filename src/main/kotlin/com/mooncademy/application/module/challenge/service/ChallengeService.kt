@@ -153,15 +153,19 @@ class ChallengeService(
         raceId: Long,
         raceDate: LocalDate,
         weekNumber: Int,
-    ): ChallengePreviousWeekResponse =
-        ChallengePreviousWeekResponse(
+    ): ChallengePreviousWeekResponse {
+        val mission = ChallengeMission.ofWeekNumber(weekNumber)
+
+        return ChallengePreviousWeekResponse(
             weekNumber = weekNumber,
-            missionTitle = ChallengeMission.ofWeekNumber(weekNumber).title,
+            missionTitle = mission.title,
+            missionDescription = mission.description,
             // 지난 주차는 횟수와 관계없이 1번이라도 인증한 회원 수를 보여 준다
             certifiedCount = certificationRaceRepository.findMemberCertificationCountsInWeek(raceId, weekNumber).size,
             startDate = ChallengeSchedule.findWeekStartDate(raceDate, weekNumber),
             endDate = ChallengeSchedule.findWeekEndDate(raceDate, weekNumber),
         )
+    }
 
     companion object {
         // 목표 인원은 달성자 수 기준 5명 단위로 올라간다
