@@ -16,4 +16,22 @@ interface CommunityPostJpaRepository : JpaRepository<CommunityPost, Long> {
             "where p.id = :id and p.communityId = :communityId and p.deletedAt is null",
     )
     fun increaseViewCount(@Param("id") id: Long, @Param("communityId") communityId: Long): Int
+
+    // 커뮤니티마다 최신 글 limit 개의 id. window 함수는 QueryDSL 로 쓸 수 없어 native 로 쓴다 (인덱스 community_id, id)
+    @Query(
+        nativeQuery = true,
+        value = """
+            SELECT latest.id
+            FROM (
+                SELECT p.id, ROW_NUMBER() OVER (PARTITION BY p.community_id ORDER BY p.id DESC) AS row_num
+                FROM community_post p
+                WHERE p.community_id IN (:communityIds) AND p.deleted_at IS NULL
+            ) latest
+            WHERE latest.row_num <= :limit
+        """,
+    )
+    fun findLatestCommunityPostIds(
+        @Param("communityIds") communityIds: List<Long>,
+        @Param("limit") limit: Int,
+    ): List<Long>
 }

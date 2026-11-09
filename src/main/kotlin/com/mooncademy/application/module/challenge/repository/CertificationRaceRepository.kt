@@ -1,6 +1,7 @@
 package com.mooncademy.application.module.challenge.repository
 
 import com.mooncademy.application.module.challenge.dto.MyCertifiedRaceResponse
+import com.mooncademy.application.module.challenge.dto.RaceMemberCertificationCount
 import com.mooncademy.application.module.challenge.entity.CertificationRace
 import com.mooncademy.application.module.challenge.exception.ChallengeException
 import com.mooncademy.application.module.challenge.repositoryimpl.CertificationRaceRepositorySupport
@@ -22,6 +23,9 @@ class CertificationRaceRepository(
     fun findMyCertificationRacesInRace(memberId: Long, raceId: Long): List<CertificationRace> =
         certificationRaceJpaRepository.findAllByMemberIdAndRaceId(memberId, raceId)
 
+    fun findMyCertificationRacesInRaces(memberId: Long, raceIds: List<Long>): List<CertificationRace> =
+        certificationRaceJpaRepository.findAllByMemberIdAndRaceIdIn(memberId, raceIds)
+
     fun findMyCertificationRacesInWeek(memberId: Long, raceIds: List<Long>, weekNumber: Int): List<CertificationRace> =
         certificationRaceJpaRepository.findAllByMemberIdAndRaceIdInAndWeekNumber(memberId, raceIds, weekNumber)
 
@@ -31,12 +35,15 @@ class CertificationRaceRepository(
     fun findMemberCertificationCountsInWeek(raceId: Long, weekNumber: Int): List<Long> =
         certificationRaceRepositorySupport.findMemberCertificationCountsInWeek(raceId, weekNumber)
 
+    fun findMemberCertificationCountsInWeeks(weekNumberByRaceId: Map<Long, Int>): List<RaceMemberCertificationCount> =
+        certificationRaceRepositorySupport.findMemberCertificationCountsInWeeks(weekNumberByRaceId)
+
     fun countCertifiedMembers(raceId: Long): Long =
         certificationRaceRepositorySupport.countCertifiedMembers(raceId)
 
-    // (race_id, member_id, run_date) 유니크라 행 수가 곧 그날 인증한 회원 수다
-    fun countCertifiedMembersOn(raceId: Long, runDate: LocalDate): Long =
-        certificationRaceJpaRepository.countByRaceIdAndRunDate(raceId, runDate)
+    // id 내림차순이라 대회별로 묶으면 최근에 인증한 회원이 앞에 온다
+    fun findCertificationRacesOn(raceIds: List<Long>, runDate: LocalDate): List<CertificationRace> =
+        certificationRaceJpaRepository.findAllByRaceIdInAndRunDateOrderByIdDesc(raceIds, runDate)
 
     fun findRaceCertificationIds(raceId: Long, pageable: Pageable): Page<Long> =
         certificationRaceRepositorySupport.findRaceCertificationIds(raceId, pageable)

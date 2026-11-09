@@ -3,6 +3,8 @@ package com.mooncademy.application.module.challenge.repositoryimpl
 import com.mooncademy.application.config.response.success.CustomPageImpl
 import com.mooncademy.application.module.challenge.dto.MyCertifiedRaceResponse
 import com.mooncademy.application.module.challenge.dto.QMyCertifiedRaceResponse
+import com.mooncademy.application.module.challenge.dto.QRaceMemberCertificationCount
+import com.mooncademy.application.module.challenge.dto.RaceMemberCertificationCount
 import com.mooncademy.application.module.challenge.entity.QCertificationRace.certificationRace
 import com.mooncademy.application.module.race.entity.QRace.race
 import com.querydsl.jpa.impl.JPAQueryFactory
@@ -37,6 +39,28 @@ class CertificationRaceRepositorySupport(
             .where(certificationRace.raceId.eq(raceId), certificationRace.weekNumber.eq(weekNumber))
             .groupBy(certificationRace.memberId)
             .fetch()
+
+    /**
+     * 대회마다 진행 중인 주차가 달라 (race_id, week_number) 조건을 OR 로 묶는다.
+     * 예: {A=3, B=5} → (race_id = A and week_number = 3) or (race_id = B and week_number = 5)
+     */
+    fun findMemberCertificationCountsInWeeks(weekNumberByRaceId: Map<Long, Int>): List<RaceMemberCertificationCount> {
+        if (weekNumberByRaceId.isEmpty()) {
+            return emptyList()
+        }
+        val raceWeekCondition = weekNumberByRaceId
+            .map { (raceId, weekNumber) ->
+                certificationRace.raceId.eq(raceId).and(certificationRace.weekNumber.eq(weekNumber))
+            }
+            .reduce { condition, next -> condition.or(next) }
+
+        return queryFactory
+            .select(QRaceMemberCertificationCount(certificationRace.raceId, certificationRace.count()))
+            .from(certificationRace)
+            .where(raceWeekCondition)
+            .groupBy(certificationRace.raceId, certificationRace.memberId)
+            .fetch()
+    }
 
     fun countCertifiedMembers(raceId: Long): Long =
         queryFactory

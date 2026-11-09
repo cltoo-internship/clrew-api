@@ -11,6 +11,7 @@ data class ChallengeWeekResponse(
     val requiredCount: Int,
     val todayCertifiedCount: Long,
     val weekAchievedCount: Int,
+    val todayCertifiedMembers: List<TodayCertifiedMemberResponse>,
     val goalCount: Int,
     val myCertificationCount: Int,
     val certifiedTodayByMe: Boolean,

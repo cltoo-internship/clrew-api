@@ -1,6 +1,7 @@
 package com.mooncademy.application.module.community.api.client
 
 import com.mooncademy.application.module.auth.dto.AuthenticatedMember
+import com.mooncademy.application.module.community.dto.BookmarkedRaceCommunityPostsResponse
 import com.mooncademy.application.module.community.dto.MyCommentedPostResponse
 import com.mooncademy.application.module.community.dto.MyCommunityActivityResponse
 import com.mooncademy.application.module.community.dto.MyCommunityPostResponse
@@ -58,5 +59,14 @@ class MyCommunityActivityClientController(
                 PageRequest.of(page, size),
             ),
             message = CommunityMessage.GET_MY_COMMENTED_COMMUNITY_POSTS_SUCCESS,
+        )
+
+    @GetMapping("/race-bookmarks/community-posts")
+    fun getBookmarkedRaceCommunityPosts(
+        @AuthenticationPrincipal authenticatedMember: AuthenticatedMember,
+    ): ResponseEntity<ApiResponse<List<BookmarkedRaceCommunityPostsResponse>>> =
+        ApiResponseUtil.readSuccess(
+            data = myCommunityActivityService.getBookmarkedRaceCommunityPosts(authenticatedMember.memberId),
+            message = CommunityMessage.GET_BOOKMARKED_RACE_COMMUNITY_POSTS_SUCCESS,
         )
 }

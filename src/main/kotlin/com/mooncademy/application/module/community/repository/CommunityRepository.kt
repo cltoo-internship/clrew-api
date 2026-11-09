@@ -36,4 +36,7 @@ class CommunityRepository(
     fun findActiveRaceStartAtByCommunityId(communityId: Long): LocalDateTime =
         communityRepositorySupport.findActiveRaceStartAtByCommunityId(communityId)
             ?: throw CommunityException.CommunityNotFoundException()
+
+    fun findActiveCommunitiesByRaceIds(raceIds: List<Long>): List<Community> =
+        communityJpaRepository.findAllByRaceIdInAndDeletedAtIsNull(raceIds)
 }
