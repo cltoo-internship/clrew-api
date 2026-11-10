@@ -23,6 +23,7 @@ class CltooRaceProvider(
             .flatMap(::fetchAllPages)
             .distinctBy { it.id }
             .filterNot { it.runGyeongGiCategory == CltooRunGyeongGiCategory.NEWS }
+            .filterNot { it.category == CltooProductCategory.RUNNER_CLASS }
             .mapNotNull { it.toRaceOrNull() }
 
     private fun fetchAllPages(query: CltooProductSearchQuery): List<CltooProduct> {
@@ -67,7 +68,6 @@ class CltooRaceProvider(
             }
             category == CltooProductCategory.RUN_TOUR -> RaceProductType.RUN_TOUR
             category == CltooProductCategory.CL_TO_EDITION -> RaceProductType.CL_TO_EDITION
-            category == CltooProductCategory.RUNNER_CLASS -> RaceProductType.RUNNER_CLASS
             else -> RaceProductType.ETC
         }
 

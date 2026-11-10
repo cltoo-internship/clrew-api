@@ -42,11 +42,15 @@ class S3MediaStorage(
             .getObjectRequest(getObjectRequest)
             .build()
 
-        return try {
-            s3Presigner.presignGetObject(presignRequest).url().toString()
+        val url = try {
+            s3Presigner.presignGetObject(presignRequest).url()
         } catch (e: SdkException) {
             throw MediaException.MediaStorageFailedException(cause = e)
         }
+
+        return mediaS3Properties.publicEndpoint
+            ?.let { "$it${url.file}" }
+            ?: url.toString()
     }
 
     override fun delete(storageKey: String) {
