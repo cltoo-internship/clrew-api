@@ -17,6 +17,7 @@ data class RaceSummaryResponse @QueryProjection constructor(
     val registrationStartDate: LocalDate?,
     val registrationEndDate: LocalDate?,
     val bookmarkedMemberCount: Long,
+    val certifiedMemberCount: Long,
     val productType: RaceProductType?,
     private val rawCourses: String?,
 ) {

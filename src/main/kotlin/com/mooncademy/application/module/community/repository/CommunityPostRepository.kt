@@ -1,6 +1,7 @@
 package com.mooncademy.application.module.community.repository
 
 import com.mooncademy.application.module.community.dto.CommunityPostDetailResponse
+import com.mooncademy.application.module.community.dto.CommunityPostFeedResponse
 import com.mooncademy.application.module.community.dto.CommunityPostSummaryResponse
 import com.mooncademy.application.module.community.dto.LatestCommunityPostResponse
 import com.mooncademy.application.module.community.dto.MyCommentedPostResponse
@@ -41,6 +42,14 @@ class CommunityPostRepository(
         pageable: Pageable,
     ): Page<CommunityPostSummaryResponse> =
         communityPostRepositorySupport.findActiveCommunityPostSummaries(communityId, communityPostCategoryId, keyword, pageable)
+
+    fun findActiveCommunityPostFeeds(
+        raceId: Long?,
+        bookmarkedMemberId: Long?,
+        categoryName: String?,
+        pageable: Pageable,
+    ): Page<CommunityPostFeedResponse> =
+        communityPostRepositorySupport.findActiveCommunityPostFeeds(raceId, bookmarkedMemberId, categoryName, pageable)
 
     fun findActiveCommunityPostDetail(communityId: Long, communityPostId: Long): CommunityPostDetailResponse? =
         communityPostRepositorySupport.findActiveCommunityPostDetail(communityId, communityPostId)

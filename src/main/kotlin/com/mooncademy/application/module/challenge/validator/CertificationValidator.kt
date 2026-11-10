@@ -11,6 +11,7 @@ import com.mooncademy.application.module.race.exception.RaceException
 import org.springframework.stereotype.Component
 import org.springframework.web.multipart.MultipartFile
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 @Component
 class CertificationValidator {
@@ -30,14 +31,18 @@ class CertificationValidator {
         }
     }
 
-    /** 모든 대회가 지금 인증할 수 있고 주차가 같은지 검사하고, 그 주차를 돌려준다. */
-    fun validateSameOpenWeek(raceIds: List<Long>, races: List<RaceChallengeInfo>, today: LocalDate): Int {
+    /** 모든 대회가 지금 인증할 수 있고 주차가 같은지 검사하고, 그 주차를 돌려준다. 마감된 대회가 있으면 CertificationClosedException. */
+    fun validateSameOpenWeek(raceIds: List<Long>, races: List<RaceChallengeInfo>, now: LocalDateTime): Int {
+        val today = now.toLocalDate()
         if (races.size != raceIds.size) {
             throw RaceException.RaceNotFoundException()
         }
 
         val weekNumbers = races.map { race ->
             val raceDate = race.startAt.toLocalDate()
+            if (now.isAfter(ChallengeSchedule.findCertificationClosedAt(raceDate))) {
+                throw ChallengeException.CertificationClosedException()
+            }
             val weekNumber = ChallengeSchedule.findWeekNumber(raceDate, today)
                 ?: throw ChallengeException.CertificationNotOpenException()
             if (ChallengeSchedule.isFinalWeekBeforeRaceDay(weekNumber, raceDate, today)) {

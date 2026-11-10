@@ -6,6 +6,7 @@ object CommunityMessage {
     const val LEAVE_COMMUNITY_SUCCESS = "커뮤니티에서 나갔습니다."
     const val GET_COMMUNITY_POST_CATEGORIES_SUCCESS = "말머리 목록을 조회했습니다."
     const val GET_COMMUNITY_POSTS_SUCCESS = "게시글 목록을 조회했습니다."
+    const val GET_COMMUNITY_POST_FEEDS_SUCCESS = "전체 이벤트의 게시글을 조회했습니다."
     const val GET_COMMUNITY_POST_SUCCESS = "게시글을 조회했습니다."
     const val CREATE_COMMUNITY_POST_SUCCESS = "게시글을 등록했습니다."
     const val UPDATE_COMMUNITY_POST_SUCCESS = "게시글을 수정했습니다."

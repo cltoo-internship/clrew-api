@@ -2,11 +2,13 @@ package com.mooncademy.application.module.community.repositoryimpl
 
 import com.mooncademy.application.config.response.success.CustomPageImpl
 import com.mooncademy.application.module.community.dto.CommunityPostDetailResponse
+import com.mooncademy.application.module.community.dto.CommunityPostFeedResponse
 import com.mooncademy.application.module.community.dto.CommunityPostSummaryResponse
 import com.mooncademy.application.module.community.dto.LatestCommunityPostResponse
 import com.mooncademy.application.module.community.dto.MyCommentedPostResponse
 import com.mooncademy.application.module.community.dto.MyCommunityPostResponse
 import com.mooncademy.application.module.community.dto.QCommunityPostDetailResponse
+import com.mooncademy.application.module.community.dto.QCommunityPostFeedResponse
 import com.mooncademy.application.module.community.dto.QCommunityPostSummaryResponse
 import com.mooncademy.application.module.community.dto.QLatestCommunityPostResponse
 import com.mooncademy.application.module.community.dto.QMyCommentedPostResponse
@@ -18,6 +20,7 @@ import com.mooncademy.application.module.community.entity.QCommunityPost.communi
 import com.mooncademy.application.module.community.entity.QCommunityPostCategory.communityPostCategory
 import com.mooncademy.application.module.member.entity.QMember.member
 import com.mooncademy.application.module.race.entity.QRace.race
+import com.mooncademy.application.module.race.entity.QRaceBookmark.raceBookmark
 import com.querydsl.jpa.JPAExpressions
 import com.querydsl.jpa.impl.JPAQueryFactory
 import org.springframework.data.domain.Page
@@ -90,6 +93,69 @@ class CommunityPostRepositorySupport(
         val total = queryFactory
             .select(communityPost.count())
             .from(communityPost)
+            .leftJoin(communityPostCategory).on(communityPostCategory.id.eq(communityPost.communityPostCategoryId))
+            .where(*conditions)
+            .fetchOne() ?: 0L
+
+        return CustomPageImpl(content, pageable, total)
+    }
+
+    // 끝난 대회의 글도 포함한다. memberId 가 있으면 그 회원이 관심 등록한 대회의 글만 남긴다
+    fun findActiveCommunityPostFeeds(
+        raceId: Long?,
+        bookmarkedMemberId: Long?,
+        categoryName: String?,
+        pageable: Pageable,
+    ): Page<CommunityPostFeedResponse> {
+        val conditions = arrayOf(
+            communityPost.deletedAt.isNull,
+            community.deletedAt.isNull,
+            race.deletedAt.isNull,
+            raceId?.let { race.id.eq(it) },
+            categoryName?.let { communityPostCategory.name.eq(it) },
+            bookmarkedMemberId?.let {
+                JPAExpressions
+                    .selectOne()
+                    .from(raceBookmark)
+                    .where(raceBookmark.raceId.eq(race.id), raceBookmark.memberId.eq(it))
+                    .exists()
+            },
+        )
+
+        val content = queryFactory
+            .select(
+                QCommunityPostFeedResponse(
+                    communityPost.id,
+                    race.id,
+                    race.name,
+                    race.startAt,
+                    communityPost.communityId,
+                    communityPost.communityPostCategoryId,
+                    communityPostCategory.name,
+                    communityPost.title,
+                    communityPost.memberId,
+                    member.name,
+                    communityPost.viewCount,
+                    countActiveCommentsOfPost(),
+                    communityPost.createdAt,
+                ),
+            )
+            .from(communityPost)
+            .join(community).on(community.id.eq(communityPost.communityId))
+            .join(race).on(race.id.eq(community.raceId))
+            .leftJoin(communityPostCategory).on(communityPostCategory.id.eq(communityPost.communityPostCategoryId))
+            .leftJoin(member).on(member.id.eq(communityPost.memberId))
+            .where(*conditions)
+            .orderBy(communityPost.createdAt.desc(), communityPost.id.desc())
+            .offset(pageable.offset)
+            .limit(pageable.pageSize.toLong())
+            .fetch()
+
+        val total = queryFactory
+            .select(communityPost.count())
+            .from(communityPost)
+            .join(community).on(community.id.eq(communityPost.communityId))
+            .join(race).on(race.id.eq(community.raceId))
             .leftJoin(communityPostCategory).on(communityPostCategory.id.eq(communityPost.communityPostCategoryId))
             .where(*conditions)
             .fetchOne() ?: 0L

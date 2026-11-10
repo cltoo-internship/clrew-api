@@ -1,11 +1,14 @@
 package com.mooncademy.application.module.community.service
 
+import com.mooncademy.application.module.auth.exception.AuthException
 import com.mooncademy.application.module.community.dto.CommunityPostDetailResponse
+import com.mooncademy.application.module.community.dto.CommunityPostFeedResponse
 import com.mooncademy.application.module.community.dto.CommunityPostRequest
 import com.mooncademy.application.module.community.dto.CommunityPostSummaryResponse
 import com.mooncademy.application.module.community.dto.CreateCommunityPostResponse
 import com.mooncademy.application.module.community.entity.CommunityPost
 import com.mooncademy.application.module.community.entity.CommunityPostImage
+import com.mooncademy.application.module.community.enums.CommunityPostFeedScope
 import com.mooncademy.application.module.community.exception.CommunityException
 import com.mooncademy.application.module.community.repository.CommunityPostCategoryRepository
 import com.mooncademy.application.module.community.repository.CommunityPostImageRepository
@@ -41,6 +44,28 @@ class CommunityPostService(
             communityId,
             communityPostCategoryId,
             keyword?.trim()?.takeIf { it.isNotEmpty() },
+            pageable,
+        )
+    }
+
+    /** 모든 대회의 글을 최신순으로. raceId 가 있으면 scope 와 상관없이 그 대회만, BOOKMARKED 는 로그인(memberId)이 필요하다. */
+    @Transactional(readOnly = true)
+    fun getCommunityPostFeeds(
+        scope: CommunityPostFeedScope,
+        raceId: Long?,
+        categoryName: String?,
+        memberId: Long?,
+        pageable: Pageable,
+    ): Page<CommunityPostFeedResponse> {
+        val bookmarkedMemberId = if (raceId == null && scope == CommunityPostFeedScope.BOOKMARKED) {
+            memberId ?: throw AuthException.UnauthorizedException()
+        } else {
+            null
+        }
+        return communityPostRepository.findActiveCommunityPostFeeds(
+            raceId,
+            bookmarkedMemberId,
+            categoryName?.trim()?.takeIf { it.isNotEmpty() },
             pageable,
         )
     }

@@ -20,8 +20,8 @@ class WebConfig(
 
     override fun addCorsMappings(registry: CorsRegistry) {
         registry.addMapping("/**")
-            // credentials(쿠키) 요청을 허용하므로 와일드카드 대신 실제 프론트 origin 만 허용한다.
-            .allowedOrigins(*parseCorsAllowedOrigins().toTypedArray())
+            // credentials(쿠키) 요청을 허용하므로 `*` 대신 실제 프론트 origin 만 허용한다. 패턴(`https://*.ngrok-free.app`)도 쓸 수 있다.
+            .allowedOriginPatterns(*parseCorsAllowedOrigins().toTypedArray())
             .allowedMethods("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS")
             .allowedHeaders("*")
             .exposedHeaders(HttpHeaders.CONTENT_DISPOSITION) // 파일 다운로드명 헤더 노출

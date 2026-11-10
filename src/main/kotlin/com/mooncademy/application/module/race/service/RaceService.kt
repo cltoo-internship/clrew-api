@@ -1,10 +1,14 @@
 package com.mooncademy.application.module.race.service
 
+import com.mooncademy.application.config.response.success.CustomPageImpl
 import com.mooncademy.application.module.community.bo.CommunityBo
+import com.mooncademy.application.module.member.enums.RunningKeyword
+import com.mooncademy.application.module.race.bo.RaceInterestKeywordMatcher
 import com.mooncademy.application.module.race.dto.RaceDetailResponse
 import com.mooncademy.application.module.race.dto.RaceSummaryResponse
 import com.mooncademy.application.module.race.dto.RaceUpdateRequest
 import com.mooncademy.application.module.race.entity.Race
+import com.mooncademy.application.module.race.enums.RaceSort
 import com.mooncademy.application.module.race.exception.RaceException
 import com.mooncademy.application.module.race.repository.RaceRepository
 import com.mooncademy.application.util.DateTimeUtils
@@ -21,12 +25,28 @@ class RaceService(
     private val communityBo: CommunityBo,
 ) {
     @Transactional(readOnly = true)
-    fun getUpcomingRaces(keyword: String?, pageable: Pageable): Page<RaceSummaryResponse> =
-        raceRepository.findUpcomingRaceSummaries(
-            keyword?.trim()?.takeIf { it.isNotEmpty() },
-            LocalDate.now(DateTimeUtils.SEOUL_ZONE),
+    fun getUpcomingRaces(
+        keyword: String?,
+        sort: RaceSort,
+        interestKeywords: Set<RunningKeyword>,
+        pageable: Pageable,
+    ): Page<RaceSummaryResponse> {
+        val trimmedKeyword = keyword?.trim()?.takeIf { it.isNotEmpty() }
+        val today = LocalDate.now(DateTimeUtils.SEOUL_ZONE)
+        // 추천 정렬은 접수 중인 대회만 내려 준다
+        val openOnly = sort == RaceSort.RECOMMENDED
+        if (interestKeywords.isEmpty()) {
+            return raceRepository.findUpcomingRaceSummaries(trimmedKeyword, today, sort, openOnly, pageable)
+        }
+
+        val matchedRaces = raceRepository.findAllUpcomingRaceSummaries(trimmedKeyword, today, sort, openOnly)
+            .filter { RaceInterestKeywordMatcher.matches(interestKeywords, it) }
+        return CustomPageImpl(
+            matchedRaces.drop(pageable.offset.toInt()).take(pageable.pageSize),
             pageable,
+            matchedRaces.size.toLong(),
         )
+    }
 
     @Transactional(readOnly = true)
     fun getRaceDetail(raceId: Long): RaceDetailResponse =

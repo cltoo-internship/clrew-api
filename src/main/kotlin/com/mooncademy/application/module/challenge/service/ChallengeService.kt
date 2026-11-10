@@ -8,9 +8,12 @@ import com.mooncademy.application.module.challenge.dto.CertificationFeedResponse
 import com.mooncademy.application.module.challenge.dto.ChallengePreviousWeekResponse
 import com.mooncademy.application.module.challenge.dto.ChallengeSummaryResponse
 import com.mooncademy.application.module.challenge.dto.HomeCertificationFeedResponse
+import com.mooncademy.application.module.challenge.dto.RaceChallengeListItemResponse
 import com.mooncademy.application.module.challenge.enums.ChallengeMission
 import com.mooncademy.application.module.challenge.repository.CertificationRaceRepository
+import com.mooncademy.application.module.member.enums.RunningKeyword
 import com.mooncademy.application.module.race.bo.RaceBo
+import com.mooncademy.application.module.race.bo.RaceBookmarkBo
 import com.mooncademy.application.module.race.dto.RaceChallengeInfo
 import com.mooncademy.application.module.race.exception.RaceException
 import com.mooncademy.application.util.DateTimeUtils
@@ -26,7 +29,57 @@ class ChallengeService(
     private val certificationFeedBo: CertificationFeedBo,
     private val challengeWeekBo: ChallengeWeekBo,
     private val raceBo: RaceBo,
+    private val raceBookmarkBo: RaceBookmarkBo,
 ) {
+    /**
+     * 챌린지 기간(D-55 ~ 대회 당일)인 모든 대회. 내가 참여 중인 대회가 앞(대회일 순), 나머지가 다음(대회일 순),
+     * 끝난 대회는 맨 뒤(최근 순)이며 끝난 대회는 내가 참여한 것만 담는다. memberId 가 null 이면 비회원이다.
+     */
+    @Transactional(readOnly = true)
+    fun getRaceChallenges(memberId: Long?): List<RaceChallengeListItemResponse> {
+        val today = LocalDate.now(DateTimeUtils.SEOUL_ZONE)
+        val activeRaces = raceBo.findRaceChallengeInfosStartingBetween(
+            today,
+            ChallengeSchedule.findLatestRaceDateInChallenge(today),
+        )
+        val bookmarkedRaces = memberId?.let { raceBookmarkBo.findBookmarkedRaceChallengeInfos(it, today) }.orEmpty()
+        val certifiedRaceIds = memberId
+            ?.let { certificationRaceRepository.findMyCertificationRaces(it) }
+            .orEmpty()
+            .map { it.raceId }
+            .distinct()
+        val participatingRaceIds = certifiedRaceIds.toSet() + bookmarkedRaces.map { it.id }
+        val currentWeekByRaceId = challengeWeekBo.findCurrentWeeks(activeRaces, memberId, today)
+        val endedRaces = (bookmarkedRaces + findActiveRaceChallengeInfos(certifiedRaceIds))
+            .distinctBy { it.id }
+            .filter { it.startAt.toLocalDate().isBefore(today) }
+            .sortedWith(compareByDescending<RaceChallengeInfo> { it.startAt }.thenByDescending { it.id })
+
+        val (participatingRaces, otherRaces) = activeRaces.partition { it.id in participatingRaceIds }
+        return (participatingRaces + otherRaces).map { race ->
+            RaceChallengeListItemResponse(
+                raceId = race.id,
+                name = race.name,
+                startAt = race.startAt,
+                currentWeek = currentWeekByRaceId[race.id],
+                participating = race.id in participatingRaceIds,
+                ended = false,
+            )
+        } + endedRaces.map { race ->
+            RaceChallengeListItemResponse(
+                raceId = race.id,
+                name = race.name,
+                startAt = race.startAt,
+                currentWeek = null,
+                participating = true,
+                ended = true,
+            )
+        }
+    }
+
+    private fun findActiveRaceChallengeInfos(raceIds: List<Long>): List<RaceChallengeInfo> =
+        if (raceIds.isEmpty()) emptyList() else raceBo.findActiveRaceChallengeInfos(raceIds)
+
     /** memberId 가 null 이면 비회원이라 내 값은 0 과 false 로 내려 준다. */
     @Transactional(readOnly = true)
     fun getRaceChallenge(raceId: Long, memberId: Long?): ChallengeSummaryResponse {
@@ -65,15 +118,25 @@ class ChallengeService(
         return CustomPageImpl(certificationFeeds, pageable, certificationIdPage.totalElements)
     }
 
-    /** 참여 중인 챌린지가 있으면 그 대회들, 없으면 아직 끝나지 않은 대회 전체의 최신 인증을 내려 준다. 내 인증은 뺀다. */
+    /**
+     * 참여 중인 챌린지가 있으면 그 대회들, 없으면 interestKeywords 에 맞는 대회들, 그것도 없으면
+     * 아직 끝나지 않은 대회 전체의 최신 인증을 내려 준다. 내 인증은 뺀다.
+     */
     @Transactional(readOnly = true)
-    fun getHomeCertificationFeed(memberId: Long?): HomeCertificationFeedResponse {
+    fun getHomeCertificationFeed(memberId: Long?, interestKeywords: Set<RunningKeyword>): HomeCertificationFeedResponse {
         val today = LocalDate.now(DateTimeUtils.SEOUL_ZONE)
         val myChallengeRaces = memberId?.let { findMyChallengeRaces(it, today) }.orEmpty()
-        val targetRaces = myChallengeRaces.ifEmpty { raceBo.findUpcomingRaceChallengeInfos(today) }
+        val interestRaces = if (myChallengeRaces.isEmpty() && interestKeywords.isNotEmpty()) {
+            raceBo.findUpcomingRaceChallengeInfosMatching(interestKeywords, today)
+        } else {
+            emptyList()
+        }
+        val targetRaces = myChallengeRaces
+            .ifEmpty { interestRaces }
+            .ifEmpty { raceBo.findUpcomingRaceChallengeInfos(today) }
 
         return HomeCertificationFeedResponse(
-            personalized = myChallengeRaces.isNotEmpty(),
+            personalized = myChallengeRaces.isNotEmpty() || interestRaces.isNotEmpty(),
             certifications = findLatestCertificationFeeds(targetRaces, memberId),
         )
     }

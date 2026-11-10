@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.multipart.MultipartFile
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 @Service
 class CertificationService(
@@ -46,8 +47,9 @@ class CertificationService(
 
         val distinctRaceIds = raceIds.distinct()
         val races = raceBo.findActiveRaceChallengeInfos(distinctRaceIds)
-        val today = LocalDate.now(DateTimeUtils.SEOUL_ZONE)
-        val weekNumber = certificationValidator.validateSameOpenWeek(distinctRaceIds, races, today)
+        val now = LocalDateTime.now(DateTimeUtils.SEOUL_ZONE)
+        val today = now.toLocalDate()
+        val weekNumber = certificationValidator.validateSameOpenWeek(distinctRaceIds, races, now)
         val mission = ChallengeMission.ofWeekNumber(weekNumber)
         val myCertificationRaces = certificationRaceRepository
             .findMyCertificationRacesInWeek(memberId, distinctRaceIds, weekNumber)
@@ -141,6 +143,7 @@ class CertificationService(
                     raceId = race.id,
                     name = race.name,
                     startAt = race.startAt,
+                    certificationClosedAt = ChallengeSchedule.findCertificationClosedAt(race.startAt.toLocalDate()),
                     myCertificationCount = myCertificationRacesInWeek.size,
                     requiredCount = mission.requiredCount,
                     certifiedTodayByMe = myCertificationRacesInWeek.any { it.runDate == today },

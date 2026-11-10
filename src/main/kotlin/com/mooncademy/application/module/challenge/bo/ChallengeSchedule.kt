@@ -32,6 +32,10 @@ object ChallengeSchedule {
         return if (isFinalWeekBeforeRaceDay(weekNumber, raceDate, today)) null else weekNumber
     }
 
+    /** 오늘 챌린지 기간 안에 있는 대회 중 대회일이 가장 늦은 날. 대회일이 오늘 ~ 이 날이면 챌린지가 진행 중이다. */
+    fun findLatestRaceDateInChallenge(today: LocalDate): LocalDate =
+        today.plusDays((CHALLENGE_DAYS - 1).toLong())
+
     fun findChallengeStartDate(raceDate: LocalDate): LocalDate =
         raceDate.minusDays((CHALLENGE_DAYS - 1).toLong())
 

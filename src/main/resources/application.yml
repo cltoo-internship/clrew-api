@@ -101,6 +101,7 @@ app:
     s3:
       region: ${MEDIA_S3_REGION:us-east-1}
       endpoint: ${MEDIA_S3_ENDPOINT:http://localhost:4566}
+      public-endpoint: ${MEDIA_S3_PUBLIC_ENDPOINT:/media-proxy}
       access-key: test
       secret-key: test
 

@@ -11,6 +11,7 @@ data class MediaS3Properties(
     val endpoint: String? = null,
     val accessKey: String? = null,
     val secretKey: String? = null,
+    val publicEndpoint: String? = null,
 ) {
     init {
         require(accessUrlExpiration.isPositive) { "app.media.s3.access-url-expiration 은 0보다 커야 합니다." }

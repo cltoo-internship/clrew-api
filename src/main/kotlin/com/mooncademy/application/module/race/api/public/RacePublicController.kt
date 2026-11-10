@@ -1,7 +1,10 @@
 package com.mooncademy.application.module.race.api.public
 
+import com.mooncademy.application.module.member.enums.RunningKeyword
+import com.mooncademy.application.module.member.enums.RunningPace
 import com.mooncademy.application.module.race.dto.RaceDetailResponse
 import com.mooncademy.application.module.race.dto.RaceSummaryResponse
+import com.mooncademy.application.module.race.enums.RaceSort
 import com.mooncademy.application.module.race.message.RaceMessage
 import com.mooncademy.application.module.race.service.RaceService
 import com.mooncademy.application.util.ApiResponse
@@ -28,11 +31,15 @@ class RacePublicController(
     @GetMapping
     fun getUpcomingRaces(
         @RequestParam(required = false) @Size(max = 100) keyword: String?,
+        @RequestParam(defaultValue = "DDAY") sort: RaceSort,
+        @RequestParam(required = false) interestKeywords: Set<RunningKeyword>?,
+        // 페이스별 대회 매칭 기준이 아직 없어 받기만 하고 거르는 데는 쓰지 않는다
+        @RequestParam(required = false) runningPace: RunningPace?,
         @RequestParam(defaultValue = "0") @Min(0) page: Int,
         @RequestParam(defaultValue = "20") @Min(1) @Max(50) size: Int,
     ): ResponseEntity<ApiResponse<Page<RaceSummaryResponse>>> =
         ApiResponseUtil.readSuccess(
-            data = raceService.getUpcomingRaces(keyword, PageRequest.of(page, size)),
+            data = raceService.getUpcomingRaces(keyword, sort, interestKeywords.orEmpty(), PageRequest.of(page, size)),
             message = RaceMessage.GET_RACES_SUCCESS,
         )
 

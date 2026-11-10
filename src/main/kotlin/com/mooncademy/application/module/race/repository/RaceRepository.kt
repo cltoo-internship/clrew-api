@@ -4,6 +4,7 @@ import com.mooncademy.application.module.race.dto.RaceChallengeInfo
 import com.mooncademy.application.module.race.dto.RaceDetailResponse
 import com.mooncademy.application.module.race.dto.RaceSummaryResponse
 import com.mooncademy.application.module.race.entity.Race
+import com.mooncademy.application.module.race.enums.RaceSort
 import com.mooncademy.application.module.race.enums.RaceSource
 import com.mooncademy.application.module.race.exception.RaceException
 import com.mooncademy.application.module.race.repositoryimpl.RaceRepositorySupport
@@ -32,8 +33,22 @@ class RaceRepository(
     fun findRaceBySourceAndSourceId(source: RaceSource, sourceId: Long): Race? =
         raceJpaRepository.findBySourceAndSourceId(source, sourceId)
 
-    fun findUpcomingRaceSummaries(keyword: String?, today: LocalDate, pageable: Pageable): Page<RaceSummaryResponse> =
-        raceRepositorySupport.findUpcomingRaceSummaries(keyword, today, pageable)
+    fun findUpcomingRaceSummaries(
+        keyword: String?,
+        today: LocalDate,
+        sort: RaceSort,
+        openOnly: Boolean,
+        pageable: Pageable,
+    ): Page<RaceSummaryResponse> =
+        raceRepositorySupport.findUpcomingRaceSummaries(keyword, today, sort, openOnly, pageable)
+
+    fun findAllUpcomingRaceSummaries(
+        keyword: String?,
+        today: LocalDate,
+        sort: RaceSort,
+        openOnly: Boolean,
+    ): List<RaceSummaryResponse> =
+        raceRepositorySupport.findAllUpcomingRaceSummaries(keyword, today, sort, openOnly)
 
     fun findActiveRace(raceId: Long): Race? = raceJpaRepository.findByIdAndDeletedAtIsNull(raceId)
 
@@ -50,5 +65,9 @@ class RaceRepository(
 
     fun findRaceChallengeInfoIncludingDeleted(raceId: Long): RaceChallengeInfo? =
         raceRepositorySupport.findRaceChallengeInfoIncludingDeleted(raceId)
+
+    fun findRaceChallengeInfosStartingBetween(fromDate: LocalDate, toDate: LocalDate): List<RaceChallengeInfo> =
+        raceRepositorySupport.findRaceChallengeInfosStartingBetween(fromDate, toDate)
+
     fun countActiveRacesByIds(raceIds: Collection<Long>): Long = raceRepositorySupport.countActiveRacesByIds(raceIds)
 }

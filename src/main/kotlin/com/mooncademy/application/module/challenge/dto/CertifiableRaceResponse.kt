@@ -6,6 +6,7 @@ data class CertifiableRaceResponse(
     val raceId: Long,
     val name: String,
     val startAt: LocalDateTime,
+    val certificationClosedAt: LocalDateTime,
     val myCertificationCount: Int,
     val requiredCount: Int,
     val certifiedTodayByMe: Boolean,

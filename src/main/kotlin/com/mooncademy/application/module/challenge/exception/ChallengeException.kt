@@ -19,6 +19,10 @@ sealed class ChallengeException(
         message: String = "인증할 수 있는 기간이 아닌 챌린지가 있어요.",
     ) : ChallengeException(HttpStatus.BAD_REQUEST, message, errorCode = ErrorCode.E005)
 
+    class CertificationClosedException(
+        message: String = "인증이 마감됐어요.",
+    ) : ChallengeException(HttpStatus.BAD_REQUEST, message, errorCode = ErrorCode.E006)
+
     class FinalWeekNotRaceDayException(
         message: String = "8주차 미션은 대회 당일에만 인증할 수 있어요.",
     ) : ChallengeException(HttpStatus.BAD_REQUEST, message, errorCode = ErrorCode.E005)
