@@ -136,7 +136,7 @@ class ChallengeService(
             .ifEmpty { raceBo.findUpcomingRaceChallengeInfos(today) }
 
         return HomeCertificationFeedResponse(
-            personalized = myChallengeRaces.isNotEmpty() || interestRaces.isNotEmpty(),
+            personalized = myChallengeRaces.isNotEmpty(),
             certifications = findLatestCertificationFeeds(targetRaces, memberId),
         )
     }

@@ -81,6 +81,7 @@ class ChallengeWeekBo(
         val mission = ChallengeMission.ofWeekNumber(weekNumber)
         val weekAchievedCount = memberCertificationCounts.count { it >= mission.requiredCount }
         val myCertificationCount = myCertificationRaces.count { it.weekNumber == weekNumber }
+        val todayCertificationId = myCertificationRaces.firstOrNull { it.runDate == today }?.certificationId
         val certifiedTodayByMe = myCertificationRaces.any { it.runDate == today }
         val weekAchievedByMe = myCertificationCount >= mission.requiredCount
 
@@ -100,6 +101,7 @@ class ChallengeWeekBo(
             goalCount = (weekAchievedCount / GOAL_UNIT + 1) * GOAL_UNIT,
             myCertificationCount = myCertificationCount,
             certifiedTodayByMe = certifiedTodayByMe,
+            todayCertificationId = todayCertificationId,
             weekAchievedByMe = weekAchievedByMe,
             certifiableToday = !ChallengeSchedule.isFinalWeekBeforeRaceDay(weekNumber, raceDate, today) &&
                 !certifiedTodayByMe &&
