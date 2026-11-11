@@ -1,5 +1,6 @@
 package com.mooncademy.application.module.race.api.public
 
+import com.mooncademy.application.module.auth.dto.AuthenticatedMember
 import com.mooncademy.application.module.member.enums.RunningKeyword
 import com.mooncademy.application.module.member.enums.RunningPace
 import com.mooncademy.application.module.race.dto.RaceDetailResponse
@@ -15,6 +16,7 @@ import jakarta.validation.constraints.Size
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageRequest
 import org.springframework.http.ResponseEntity
+import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.validation.annotation.Validated
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -45,7 +47,11 @@ class RacePublicController(
 
     @GetMapping("/{raceId}")
     fun getRaceDetail(
+        @AuthenticationPrincipal authenticatedMember: AuthenticatedMember?,
         @PathVariable raceId: Long,
     ): ResponseEntity<ApiResponse<RaceDetailResponse>> =
-        ApiResponseUtil.readSuccess(data = raceService.getRaceDetail(raceId), message = RaceMessage.GET_RACE_SUCCESS)
+        ApiResponseUtil.readSuccess(
+            data = raceService.getRaceDetail(raceId, authenticatedMember?.memberId),
+            message = RaceMessage.GET_RACE_SUCCESS,
+        )
 }

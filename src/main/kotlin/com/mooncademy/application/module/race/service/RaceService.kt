@@ -10,6 +10,7 @@ import com.mooncademy.application.module.race.dto.RaceUpdateRequest
 import com.mooncademy.application.module.race.entity.Race
 import com.mooncademy.application.module.race.enums.RaceSort
 import com.mooncademy.application.module.race.exception.RaceException
+import com.mooncademy.application.module.race.repository.RaceBookmarkRepository
 import com.mooncademy.application.module.race.repository.RaceRepository
 import com.mooncademy.application.util.DateTimeUtils
 import org.springframework.data.domain.Page
@@ -22,6 +23,7 @@ import java.time.LocalDateTime
 @Service
 class RaceService(
     private val raceRepository: RaceRepository,
+    private val raceBookmarkRepository: RaceBookmarkRepository,
     private val communityBo: CommunityBo,
 ) {
     @Transactional(readOnly = true)
@@ -49,8 +51,11 @@ class RaceService(
     }
 
     @Transactional(readOnly = true)
-    fun getRaceDetail(raceId: Long): RaceDetailResponse =
-        raceRepository.findActiveRaceDetail(raceId) ?: throw RaceException.RaceNotFoundException()
+    fun getRaceDetail(raceId: Long, memberId: Long?): RaceDetailResponse {
+        val raceDetail = raceRepository.findActiveRaceDetail(raceId) ?: throw RaceException.RaceNotFoundException()
+        val bookmarkedByMe = memberId != null && raceBookmarkRepository.existsRaceBookmarkOfMember(memberId, raceId)
+        return raceDetail.copy(bookmarkedByMe = bookmarkedByMe)
+    }
 
     @Transactional(readOnly = true)
     fun getRacesForAdmin(keyword: String?, pageable: Pageable): Page<RaceSummaryResponse> =

@@ -26,4 +26,6 @@ interface RaceBookmarkJpaRepository : JpaRepository<RaceBookmark, Long> {
     @Modifying
     @Query("delete from RaceBookmark rb where rb.memberId = :memberId and rb.raceId = :raceId")
     fun deleteRaceBookmarkOfMember(@Param("memberId") memberId: Long, @Param("raceId") raceId: Long): Int
+
+    fun existsByMemberIdAndRaceId(memberId: Long, raceId: Long): Boolean
 }
