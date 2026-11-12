@@ -21,4 +21,7 @@ class RaceBookmarkRepository(
 
     fun findBookmarkedRacesOfMember(memberId: Long, today: LocalDate): List<MyBookmarkedRaceResponse> =
         raceBookmarkRepositorySupport.findBookmarkedRacesOfMember(memberId, today)
+
+    fun existsRaceBookmarkOfMember(memberId: Long, raceId: Long): Boolean =
+        raceBookmarkJpaRepository.existsByMemberIdAndRaceId(memberId, raceId)
 }

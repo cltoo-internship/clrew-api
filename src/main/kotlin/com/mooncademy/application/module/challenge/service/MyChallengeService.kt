@@ -163,6 +163,7 @@ class MyChallengeService(
         val currentWeekNumber = ChallengeSchedule.findWeekNumber(raceDate, today)
         val mission = currentWeekNumber?.let { ChallengeMission.ofWeekNumber(it) }
         val myCertificationCountInWeek = myCertificationRaces.count { it.weekNumber == currentWeekNumber }
+        val todayCertificationId = myCertificationRaces.firstOrNull { it.runDate == today }?.certificationId
         val certifiedTodayByMe = myCertificationRaces.any { it.runDate == today }
         val weekAchievedByMe = mission != null && myCertificationCountInWeek >= mission.requiredCount
 
@@ -173,6 +174,7 @@ class MyChallengeService(
             currentWeekNumber = currentWeekNumber,
             missionTitle = mission?.title,
             certifiedTodayByMe = certifiedTodayByMe,
+            todayCertificationId = todayCertificationId,
             weekAchievedByMe = weekAchievedByMe,
             certifiableToday = ChallengeSchedule.findCertifiableWeekNumber(raceDate, today) != null &&
                 !certifiedTodayByMe &&

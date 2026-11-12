@@ -23,6 +23,7 @@ data class RaceDetailResponse(
     val productType: RaceProductType?,
     private val rawCourses: String?,
     val appliedByMe: Boolean,
+    val bookmarkedByMe: Boolean,
 ) {
     @QueryProjection
     constructor(
@@ -54,6 +55,7 @@ data class RaceDetailResponse(
         productType = productType,
         rawCourses = rawCourses,
         appliedByMe = false,
+        bookmarkedByMe = false,
     )
 
     // FULL · HALF · TEN_KM · FIVE_KM, 또는 클투에 직접 적힌 거리 문구. 모르면 빈 목록
