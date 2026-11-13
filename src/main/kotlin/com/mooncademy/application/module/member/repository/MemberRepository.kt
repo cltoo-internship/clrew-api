@@ -33,6 +33,8 @@ class MemberRepository(
 
     fun findActiveMemberById(memberId: Long): Member? = memberJpaRepository.findByIdAndDeletedAtIsNull(memberId)
 
+    fun findActiveMemberByEmail(email: String): Member? = memberJpaRepository.findByEmailAndDeletedAtIsNull(email)
+
     fun findMemberCredentialByEmail(email: String): MemberCredential? =
         memberRepositorySupport.findActiveMemberCredentialByEmail(email)
 

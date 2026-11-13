@@ -9,4 +9,6 @@ interface MemberJpaRepository : JpaRepository<Member, Long> {
     fun existsByName(name: String): Boolean
 
     fun findByIdAndDeletedAtIsNull(id: Long): Member?
+
+    fun findByEmailAndDeletedAtIsNull(email: String): Member?
 }
