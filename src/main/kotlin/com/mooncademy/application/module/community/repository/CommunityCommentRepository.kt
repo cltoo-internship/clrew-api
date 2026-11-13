@@ -25,6 +25,10 @@ class CommunityCommentRepository(
             memberId,
         )
 
+    /** 작성자와 상관없이 찾는다. 관리자 삭제용이다. */
+    fun findActiveCommunityComment(communityPostId: Long, communityCommentId: Long): CommunityComment? =
+        communityCommentJpaRepository.findByIdAndCommunityPostIdAndDeletedAtIsNull(communityCommentId, communityPostId)
+
     fun findActiveCommunityComments(communityPostId: Long): List<CommunityCommentResponse> =
         communityCommentRepositorySupport.findActiveCommunityCommentsByCommunityPostId(communityPostId)
 }

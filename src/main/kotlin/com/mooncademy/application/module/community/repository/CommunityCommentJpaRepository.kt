@@ -9,4 +9,6 @@ interface CommunityCommentJpaRepository : JpaRepository<CommunityComment, Long> 
         communityPostId: Long,
         memberId: Long,
     ): CommunityComment?
+
+    fun findByIdAndCommunityPostIdAndDeletedAtIsNull(id: Long, communityPostId: Long): CommunityComment?
 }

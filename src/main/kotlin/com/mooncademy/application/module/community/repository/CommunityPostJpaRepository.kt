@@ -9,6 +9,8 @@ import org.springframework.data.repository.query.Param
 interface CommunityPostJpaRepository : JpaRepository<CommunityPost, Long> {
     fun findByIdAndCommunityIdAndMemberIdAndDeletedAtIsNull(id: Long, communityId: Long, memberId: Long): CommunityPost?
 
+    fun findByIdAndCommunityIdAndDeletedAtIsNull(id: Long, communityId: Long): CommunityPost?
+
     // 조회 동시 요청에서 증가분이 유실되지 않도록 DB 에서 바로 +1 한다. 벌크 UPDATE 라 updated_at 은 바뀌지 않는다.
     @Modifying
     @Query(

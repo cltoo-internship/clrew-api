@@ -31,6 +31,10 @@ class CommunityPostRepository(
     fun findActiveCommunityPostWrittenByMember(communityId: Long, communityPostId: Long, memberId: Long): CommunityPost? =
         communityPostJpaRepository.findByIdAndCommunityIdAndMemberIdAndDeletedAtIsNull(communityPostId, communityId, memberId)
 
+    /** 작성자와 상관없이 찾는다. 관리자 삭제용이다. */
+    fun findActiveCommunityPost(communityId: Long, communityPostId: Long): CommunityPost? =
+        communityPostJpaRepository.findByIdAndCommunityIdAndDeletedAtIsNull(communityPostId, communityId)
+
     /** 증가시킨 row 가 없으면(없는 글·삭제된 글·다른 커뮤니티 글) false */
     fun increaseCommunityPostViewCount(communityId: Long, communityPostId: Long): Boolean =
         communityPostJpaRepository.increaseViewCount(communityPostId, communityId) > 0

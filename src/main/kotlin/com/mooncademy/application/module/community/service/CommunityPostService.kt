@@ -142,4 +142,11 @@ class CommunityPostService(
             ?: throw CommunityException.CommunityPostNotFoundException()
         communityPost.deletedAt = LocalDateTime.now()
     }
+
+    @Transactional
+    fun deleteCommunityPostByAdmin(communityId: Long, communityPostId: Long) {
+        val communityPost = communityPostRepository.findActiveCommunityPost(communityId, communityPostId)
+            ?: throw CommunityException.CommunityPostNotFoundException()
+        communityPost.deletedAt = LocalDateTime.now()
+    }
 }

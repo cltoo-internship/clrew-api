@@ -46,4 +46,13 @@ class CommunityCommentService(
                 ?: throw CommunityException.CommunityCommentNotFoundException()
         communityComment.deletedAt = LocalDateTime.now()
     }
+
+    @Transactional
+    fun deleteCommunityCommentByAdmin(communityId: Long, communityPostId: Long, communityCommentId: Long) {
+        communityPostRepository.validateActiveCommunityPost(communityId, communityPostId)
+
+        val communityComment = communityCommentRepository.findActiveCommunityComment(communityPostId, communityCommentId)
+            ?: throw CommunityException.CommunityCommentNotFoundException()
+        communityComment.deletedAt = LocalDateTime.now()
+    }
 }
