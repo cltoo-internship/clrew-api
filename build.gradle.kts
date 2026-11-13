@@ -78,6 +78,9 @@ dependencies {
     // API 문서 (http://localhost:8080/swagger)
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:2.6.0")
 
+    // Cloud Run -> Cloud SQL 연결용 커넥터
+    runtimeOnly("com.google.cloud.sql:postgres-socket-factory:1.21.0")
+
     // Test: kotest + mockk (단위 테스트). Spring 컨텍스트 테스트는 spring-boot-starter-test.
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("io.kotest:kotest-runner-junit5:5.7.2")
