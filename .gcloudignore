@@ -1,0 +1,14 @@
+.git
+.gitignore
+.gcloudignore
+.gradle
+.idea
+.kotlin
+.claude
+.cursor
+.github
+build/
+logs/
+scripts/
+compose.yml
+*.md
