@@ -1,45 +1,52 @@
 #!/usr/bin/env bash
 # scripts/deploy-cloudrun.sh 가 만든 리소스와 데이터를 전부 지운다. 되돌릴 수 없다 (DB·미디어 파일·비밀값 포함).
-#   Cloud Run 서비스 → Cloud SQL 인스턴스 → 미디어 버킷(객체 포함) → HMAC 키 → Secret Manager → 서비스 계정 → Artifact Registry
-# 이미 없는 리소스는 건너뛴다. VPC 피어링/예약 IP 대역은 과금이 없고 다른 서비스와 공유될 수 있어 DELETE_VPC_PEERING=1 일 때만 지운다.
+#   Cloud Run 서비스 → Cloud SQL 인스턴스 → 미디어 버킷(객체 포함) → HMAC 키 → Secret Manager
+#   → GitHub Actions 배포 인증(WIF 풀/프로바이더, 배포 서비스 계정) → API 서비스 계정 → Artifact Registry
+# 이미 없는 리소스는 건너뛴다. 프로젝트 자체와 켜 둔 API 는 남긴다.
+#
+# 다시 만들 때 주의
+#   - Cloud SQL 인스턴스 이름은 삭제 후 최대 1주일 동안 다시 쓸 수 없다. 그 안에 다시 배포하려면 SQL_INSTANCE 를 다른 이름으로 넘긴다.
+#   - WIF 풀/프로바이더는 30일간 soft delete 로 남는다. deploy-cloudrun.sh 가 같은 ID 면 복구(undelete)해서 다시 쓴다.
 #
 # 사용: ./scripts/destroy-cloudrun.sh  (확인 프롬프트 없이 지우려면 FORCE=1)
 set -euo pipefail
 
-PROJECT_ID="${PROJECT_ID:-clrunners}"
+PROJECT_ID="${PROJECT_ID:-clrunners-api}"
 REGION="${REGION:-asia-northeast3}"
 AR_REPO="${AR_REPO:-clrew}"
 API_SERVICE="${API_SERVICE:-clrew-api}"
+API_SA_NAME="${API_SA_NAME:-clrew-api-sa}"
 SQL_INSTANCE="${SQL_INSTANCE:-clrew-db}"
-VPC_NETWORK="${VPC_NETWORK:-default}"
-PSA_RANGE="${PSA_RANGE:-google-managed-services-${VPC_NETWORK}}"
 MEDIA_BUCKET="${MEDIA_BUCKET:-${PROJECT_ID}-clrew-media}"
 SECRETS=(
   "${DB_PASSWORD_SECRET:-clrew-db-password}"
   "${JWT_SECRET_SECRET:-clrew-jwt-secret}"
-  "${HMAC_ACCESS_ID_SECRET:-clrew-media-hmac-access-id}"
-  "${HMAC_SECRET_SECRET:-clrew-media-hmac-secret}"
+  "${HMAC_ACCESS_ID_SECRET:-clrew-hmac-access-id}"
+  "${HMAC_SECRET_SECRET:-clrew-hmac-secret}"
   "${ADMIN_PASSWORD_SECRET:-clrew-admin-password}"
 )
-DELETE_VPC_PEERING="${DELETE_VPC_PEERING:-}"
+WIF_POOL="${WIF_POOL:-github}"
+DEPLOYER_SA_NAME="${DEPLOYER_SA_NAME:-github-deployer}"
 FORCE="${FORCE:-}"
 
-API_SA="${API_SERVICE}@${PROJECT_ID}.iam.gserviceaccount.com"
+# 사용자의 gcloud 기본 프로젝트(gcloud config)를 바꾸지 않고 이 스크립트 안에서만 프로젝트를 고정한다.
+export CLOUDSDK_CORE_PROJECT="$PROJECT_ID"
+
+API_SA="${API_SA_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
+DEPLOYER_SA="${DEPLOYER_SA_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
 
 log() { printf '\n==> %s\n' "$*"; }
-
-gcloud config set project "$PROJECT_ID" >/dev/null
 
 cat <<EOF
 프로젝트 ${PROJECT_ID} 에서 아래를 영구 삭제합니다.
   - Cloud Run 서비스 ${API_SERVICE} (${REGION})
-  - Cloud SQL 인스턴스 ${SQL_INSTANCE} (DB 데이터 전체)
+  - Cloud SQL 인스턴스 ${SQL_INSTANCE} (DB 데이터 전체, 같은 이름은 최대 1주일간 다시 못 씀)
   - GCS 버킷 gs://${MEDIA_BUCKET} (업로드된 미디어 전체)
   - ${API_SA} 의 HMAC 키와 서비스 계정
   - Secret Manager: ${SECRETS[*]}
+  - GitHub Actions 배포 인증: WIF 풀 ${WIF_POOL}, 서비스 계정 ${DEPLOYER_SA} (삭제 후 main 머지 배포가 실패한다)
   - Artifact Registry 저장소 ${AR_REPO} (${REGION})
 EOF
-[[ -n "$DELETE_VPC_PEERING" ]] && echo "  - VPC 피어링 및 예약 대역 ${PSA_RANGE} (${VPC_NETWORK})"
 
 if [[ -z "$FORCE" ]]; then
   read -r -p "계속하려면 프로젝트 ID(${PROJECT_ID})를 입력하세요: " answer
@@ -76,7 +83,16 @@ for secret in "${SECRETS[@]}"; do
   fi
 done
 
-log "서비스 계정"
+log "GitHub Actions 배포 인증 (WIF 풀, 배포 서비스 계정)"
+# 풀을 지우면 안의 프로바이더도 함께 soft delete 된다.
+if [[ "$(gcloud iam workload-identity-pools describe "$WIF_POOL" --location=global --format='value(state)' 2>/dev/null || true)" == "ACTIVE" ]]; then
+  gcloud iam workload-identity-pools delete "$WIF_POOL" --location=global --quiet
+fi
+if gcloud iam service-accounts describe "$DEPLOYER_SA" >/dev/null 2>&1; then
+  gcloud iam service-accounts delete "$DEPLOYER_SA" --quiet
+fi
+
+log "API 서비스 계정"
 if gcloud iam service-accounts describe "$API_SA" >/dev/null 2>&1; then
   gcloud iam service-accounts delete "$API_SA" --quiet
 fi
@@ -84,17 +100,6 @@ fi
 log "Artifact Registry"
 if gcloud artifacts repositories describe "$AR_REPO" --location="$REGION" >/dev/null 2>&1; then
   gcloud artifacts repositories delete "$AR_REPO" --location="$REGION" --quiet
-fi
-
-if [[ -n "$DELETE_VPC_PEERING" ]]; then
-  log "VPC 피어링 / 예약 대역"
-  # Cloud SQL 삭제 직후에는 피어링이 아직 사용 중으로 남아 실패할 수 있다. 실패하면 몇 분 뒤 다시 돌린다.
-  if gcloud services vpc-peerings list --network="$VPC_NETWORK" --format='value(service)' | grep -q servicenetworking.googleapis.com; then
-    gcloud services vpc-peerings delete --service=servicenetworking.googleapis.com --network="$VPC_NETWORK" --quiet
-  fi
-  if gcloud compute addresses describe "$PSA_RANGE" --global >/dev/null 2>&1; then
-    gcloud compute addresses delete "$PSA_RANGE" --global --quiet
-  fi
 fi
 
 log "완료"

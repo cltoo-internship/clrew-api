@@ -1,0 +1,82 @@
+name: clrew-api CD
+
+# main 에 push 되어 CI(main.yml)가 성공하면 그 커밋을 Cloud Run 에 배포한다. Actions 탭의 "Run workflow" 로 수동 배포도 된다.
+# - 여기서는 이미지만 바꾼다. 환경변수·시크릿·메모리·인스턴스 수 같은 서비스 설정은 scripts/deploy-cloudrun.sh 가 관리한다.
+# - GCP 인증은 Workload Identity Federation(키 파일 없음). 풀/프로바이더/배포 SA 도 scripts/deploy-cloudrun.sh 가 만든다.
+#   프로바이더 조건이 "이 저장소의 refs/heads/main" 이라 다른 브랜치에서 수동 실행하면 인증 단계에서 실패한다.
+on:
+  workflow_run:
+    workflows: [ "clrew-api CI" ]
+    types: [ completed ]
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # WIF 가 GitHub OIDC 토큰을 받아 GCP 토큰으로 교환한다
+
+# 배포가 겹치지 않게 한 번에 하나만 돈다. 대기 중에 새 커밋이 오면 최신 것만 남는다.
+concurrency:
+  group: deploy-cloudrun
+  cancel-in-progress: false
+
+env:
+  PROJECT_ID: clrunners-api
+  REGION: asia-northeast3
+  SERVICE: clrew-api
+  IMAGE: asia-northeast3-docker.pkg.dev/clrunners-api/clrew/clrew-api
+  WIF_PROVIDER: projects/697391241136/locations/global/workloadIdentityPools/github/providers/clrew-api
+  DEPLOYER_SA: github-deployer@clrunners-api.iam.gserviceaccount.com
+  # workflow_run 의 github.sha 는 실행 시점의 main 최신 커밋이라, CI 가 실제로 검증한 커밋(head_sha)을 배포한다.
+  DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+jobs:
+  deploy:
+    # workflow_run 은 CI 가 실패해도 돈다. main push 로 성공한 CI 만 배포한다 (PR 로 돈 CI 는 제외).
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.DEPLOY_SHA }}
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.DEPLOYER_SA }}
+
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+
+      - uses: docker/setup-buildx-action@v4
+
+      # Dockerfile 이 멀티 스테이지라 jar 빌드까지 컨테이너 안에서 한다. Gradle 의존성 레이어는 GitHub Actions 캐시로 재사용한다.
+      - name: Build and push image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: ${{ env.IMAGE }}:${{ env.DEPLOY_SHA }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # 새 리비전이 기동(ready)해야 트래픽이 넘어간다. 기동에 실패하면 이 단계가 실패하고 기존 리비전이 그대로 서비스한다.
+      - name: Deploy to Cloud Run
+        run: >-
+          gcloud run deploy "$SERVICE"
+          --image="${IMAGE}:${DEPLOY_SHA}"
+          --region="$REGION"
+          --project="$PROJECT_ID"
+          --quiet
+
+      - name: Health check
+        run: |
+          url="$(gcloud run services describe "$SERVICE" --region="$REGION" --project="$PROJECT_ID" --format='value(status.url)')"
+          curl -fsS --retry 5 --retry-delay 10 --retry-all-errors "${url}/actuator/health"
