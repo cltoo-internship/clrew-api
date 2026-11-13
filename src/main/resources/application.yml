@@ -22,6 +22,9 @@ spring:
       encoding: utf-8
   jpa:
     database: postgresql
+    # OSIV 끔: 영속성 컨텍스트와 DB 커넥션을 요청 끝까지 붙잡지 않고 트랜잭션이 끝나면 반환한다.
+    # spring.jpa.hibernate 아래에 두면 HibernateProperties 에 없는 키라 조용히 무시되니 반드시 spring.jpa 바로 아래에 둔다.
+    open-in-view: false
     properties:
       hibernate:
         format_sql: true
@@ -32,7 +35,7 @@ spring:
       # 엔터티 기준으로 테이블을 자동 생성/변경한다 (현재 기본값). 운영에 올릴 때는 validate 로 바꾸고
       # Flyway 같은 마이그레이션 도구로 스키마를 관리한다.
       ddl-auto: update
-      open-in-view: false
+
 
 server:
   tomcat:
