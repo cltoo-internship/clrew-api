@@ -6,12 +6,28 @@
     <property name="FILE_PATTERN"
               value="%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] [traceId=%X{traceId} %X{httpMethod} %X{uriPattern} status=%X{httpStatus} %X{durationMs}ms] %logger{36} - %msg%n%throwable"/>
 
-    <!-- 콘솔 -->
-    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
-        <encoder>
-            <pattern>%yellow(%d{ISO8601}) %highlight(%-5level) [%blue(%t)] [traceId=%X{traceId}] %magenta(%C{1}): %msg%n%throwable</pattern>
-        </encoder>
-    </appender>
+    <!-- 콘솔 (prod): Cloud Run 이 stdout 의 JSON 한 줄을 로그 한 건으로 받아 severity 필드를 레벨로 쓴다. 스택 트레이스는 stack_trace 필드에 한 건으로 묶인다 -->
+    <springProfile name="prod">
+        <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+            <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+                <fieldNames>
+                    <level>severity</level>
+                    <timestamp>timestamp</timestamp>
+                    <version>[ignore]</version>
+                    <levelValue>[ignore]</levelValue>
+                </fieldNames>
+            </encoder>
+        </appender>
+    </springProfile>
+
+    <!-- 콘솔 (local/dev) -->
+    <springProfile name="!prod">
+        <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+            <encoder>
+                <pattern>%yellow(%d{ISO8601}) %highlight(%-5level) [%blue(%t)] [traceId=%X{traceId}] %magenta(%C{1}): %msg%n%throwable</pattern>
+            </encoder>
+        </appender>
+    </springProfile>
 
     <!-- 전체 ERROR 로그 파일 -->
     <appender name="APPLICATION_ERROR" class="ch.qos.logback.core.rolling.RollingFileAppender">

@@ -48,6 +48,9 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-aop")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
 
+    // prod 콘솔 로그를 JSON 으로 내보내 Cloud Logging 이 severity 를 인식하게 한다 (logback-spring.xml)
+    implementation("net.logstash.logback:logstash-logback-encoder:7.4")
+
     // Auth
     implementation("org.springframework.boot:spring-boot-starter-security")
     implementation("org.springframework.boot:spring-boot-starter-oauth2-resource-server")
