@@ -18,7 +18,7 @@ class ChallengeWeekBo(
 ) {
     /**
      * 대회 id 별 진행 중인 주차 현황. 챌린지 시작 전이거나 끝난 대회는 결과에 없다.
-     * 대회 수와 관계없이 쿼리 4번(주차별 인증 횟수 · 내 인증 · 오늘 인증 · 닉네임)으로 끝난다.
+     * 대회 수와 관계없이 쿼리 5번(주차별 인증 횟수 · 내 인증 · 오늘 내 인증 여부 · 오늘 인증 · 닉네임)으로 끝난다.
      * memberId 가 null 이면 비회원이라 내 값은 0 과 false 로 내려 준다.
      */
     fun findCurrentWeeks(
@@ -48,6 +48,7 @@ class ChallengeWeekBo(
         val todayCertificationRacesByRaceId = certificationRaceRepository
             .findCertificationRacesOn(raceIds, today)
             .groupBy { it.raceId }
+        val myTodayCertificationId = memberId?.let { certificationRaceRepository.findMyCertificationIdOn(it, today) }
         val memberNameById = memberBo.findMemberNames(
             todayCertificationRacesByRaceId.values.flatMap { todayCertificationRaces ->
                 todayCertificationRaces.take(TODAY_CERTIFIED_MEMBER_LIMIT).map { it.memberId }
@@ -64,6 +65,7 @@ class ChallengeWeekBo(
                     myCertificationRaces = myCertificationRacesByRaceId[race.id].orEmpty(),
                     todayCertificationRaces = todayCertificationRacesByRaceId[race.id].orEmpty(),
                     memberNameById = memberNameById,
+                    myTodayCertificationId = myTodayCertificationId,
                     today = today,
                 )
             }
@@ -76,13 +78,14 @@ class ChallengeWeekBo(
         myCertificationRaces: List<CertificationRace>,
         todayCertificationRaces: List<CertificationRace>,
         memberNameById: Map<Long, String>,
+        myTodayCertificationId: Long?,
         today: LocalDate,
     ): ChallengeWeekResponse {
         val mission = ChallengeMission.ofWeekNumber(weekNumber)
         val weekAchievedCount = memberCertificationCounts.count { it >= mission.requiredCount }
         val myCertificationCount = myCertificationRaces.count { it.weekNumber == weekNumber }
-        val todayCertificationId = myCertificationRaces.firstOrNull { it.runDate == today }?.certificationId
-        val certifiedTodayByMe = myCertificationRaces.any { it.runDate == today }
+        // 인증은 대회와 관계없이 하루 1번이라 다른 대회로 오늘 인증했어도 오늘 인증한 것이다
+        val certifiedTodayByMe = myTodayCertificationId != null
         val weekAchievedByMe = myCertificationCount >= mission.requiredCount
 
         return ChallengeWeekResponse(
@@ -101,7 +104,7 @@ class ChallengeWeekBo(
             goalCount = (weekAchievedCount / GOAL_UNIT + 1) * GOAL_UNIT,
             myCertificationCount = myCertificationCount,
             certifiedTodayByMe = certifiedTodayByMe,
-            todayCertificationId = todayCertificationId,
+            todayCertificationId = myTodayCertificationId,
             weekAchievedByMe = weekAchievedByMe,
             certifiableToday = !ChallengeSchedule.isFinalWeekBeforeRaceDay(weekNumber, raceDate, today) &&
                 !certifiedTodayByMe &&

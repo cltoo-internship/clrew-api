@@ -1,8 +1,8 @@
 package com.mooncademy.application.module.challenge.repositoryimpl
 
 import com.mooncademy.application.config.response.success.CustomPageImpl
-import com.mooncademy.application.module.challenge.dto.MyCertifiedRaceResponse
-import com.mooncademy.application.module.challenge.dto.QMyCertifiedRaceResponse
+import com.mooncademy.application.module.challenge.dto.MyCertifiedRaceSummary
+import com.mooncademy.application.module.challenge.dto.QMyCertifiedRaceSummary
 import com.mooncademy.application.module.challenge.dto.QRaceMemberCertificationCount
 import com.mooncademy.application.module.challenge.dto.RaceMemberCertificationCount
 import com.mooncademy.application.module.challenge.entity.QCertificationRace.certificationRace
@@ -17,19 +17,19 @@ class CertificationRaceRepositorySupport(
     private val queryFactory: JPAQueryFactory,
 ) {
     // soft delete 된 대회도 지난 인증 기록이므로 거르지 않는다
-    fun findMyCertifiedRaces(memberId: Long): List<MyCertifiedRaceResponse> = queryFactory.select(
-        QMyCertifiedRaceResponse(
+    fun findMyCertifiedRaces(memberId: Long): List<MyCertifiedRaceSummary> = queryFactory.select(
+        QMyCertifiedRaceSummary(
             race.id,
             race.name,
             race.startAt,
             certificationRace.count(),
+            certificationRace.runDate.max(),
         ),
     )
         .from(certificationRace)
         .join(race).on(race.id.eq(certificationRace.raceId))
         .where(certificationRace.memberId.eq(memberId))
         .groupBy(race.id, race.name, race.startAt)
-        .orderBy(race.startAt.asc(), race.id.asc())
         .fetch()
 
     // 회원 1명당 1행으로, 그 회원이 이 주차에 인증한 횟수를 돌려준다

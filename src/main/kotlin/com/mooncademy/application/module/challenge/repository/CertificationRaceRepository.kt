@@ -1,6 +1,6 @@
 package com.mooncademy.application.module.challenge.repository
 
-import com.mooncademy.application.module.challenge.dto.MyCertifiedRaceResponse
+import com.mooncademy.application.module.challenge.dto.MyCertifiedRaceSummary
 import com.mooncademy.application.module.challenge.dto.RaceMemberCertificationCount
 import com.mooncademy.application.module.challenge.entity.CertificationRace
 import com.mooncademy.application.module.challenge.exception.ChallengeException
@@ -17,6 +17,10 @@ class CertificationRaceRepository(
     private val certificationRaceJpaRepository: CertificationRaceJpaRepository,
     private val certificationRaceRepositorySupport: CertificationRaceRepositorySupport,
 ) {
+    /** 인증은 하루 1번이라 그날 내 인증은 많아야 1건이다. */
+    fun findMyCertificationIdOn(memberId: Long, runDate: LocalDate): Long? =
+        certificationRaceJpaRepository.findFirstByMemberIdAndRunDate(memberId, runDate)?.certificationId
+
     fun findMyCertificationRaces(memberId: Long): List<CertificationRace> =
         certificationRaceJpaRepository.findAllByMemberId(memberId)
 
@@ -29,7 +33,7 @@ class CertificationRaceRepository(
     fun findMyCertificationRacesInWeek(memberId: Long, raceIds: List<Long>, weekNumber: Int): List<CertificationRace> =
         certificationRaceJpaRepository.findAllByMemberIdAndRaceIdInAndWeekNumber(memberId, raceIds, weekNumber)
 
-    fun findMyCertifiedRaces(memberId: Long): List<MyCertifiedRaceResponse> =
+    fun findMyCertifiedRaces(memberId: Long): List<MyCertifiedRaceSummary> =
         certificationRaceRepositorySupport.findMyCertifiedRaces(memberId)
 
     fun findMemberCertificationCountsInWeek(raceId: Long, weekNumber: Int): List<Long> =

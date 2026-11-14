@@ -17,7 +17,7 @@ import java.time.LocalDateTime
 class CertificationValidator {
     fun validateCard(card: CertificationCardDesign, image: MultipartFile?) {
         val valid = if (card.template == CertificationTemplate.PHOTO) {
-            image != null && card.colorIndex == null
+            image != null && card.colorIndex == null && card.record != null
         } else {
             image == null &&
                 card.record == null &&

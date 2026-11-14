@@ -2,8 +2,10 @@ package com.mooncademy.application.module.race.service
 
 import com.mooncademy.application.config.response.success.CustomPageImpl
 import com.mooncademy.application.module.community.bo.CommunityBo
+import com.mooncademy.application.module.member.bo.MemberBo
 import com.mooncademy.application.module.member.enums.RunningKeyword
 import com.mooncademy.application.module.race.bo.RaceInterestKeywordMatcher
+import com.mooncademy.application.module.race.dto.RaceCertifiedMemberResponse
 import com.mooncademy.application.module.race.dto.RaceDetailResponse
 import com.mooncademy.application.module.race.dto.RaceSummaryResponse
 import com.mooncademy.application.module.race.dto.RaceUpdateRequest
@@ -25,18 +27,18 @@ class RaceService(
     private val raceRepository: RaceRepository,
     private val raceBookmarkRepository: RaceBookmarkRepository,
     private val communityBo: CommunityBo,
+    private val memberBo: MemberBo,
 ) {
     @Transactional(readOnly = true)
     fun getUpcomingRaces(
         keyword: String?,
         sort: RaceSort,
         interestKeywords: Set<RunningKeyword>,
+        openOnly: Boolean,
         pageable: Pageable,
     ): Page<RaceSummaryResponse> {
         val trimmedKeyword = keyword?.trim()?.takeIf { it.isNotEmpty() }
         val today = LocalDate.now(DateTimeUtils.SEOUL_ZONE)
-        // 추천 정렬은 접수 중인 대회만 내려 준다
-        val openOnly = sort == RaceSort.RECOMMENDED
         if (interestKeywords.isEmpty()) {
             return raceRepository.findUpcomingRaceSummaries(trimmedKeyword, today, sort, openOnly, pageable)
         }
@@ -54,7 +56,14 @@ class RaceService(
     fun getRaceDetail(raceId: Long, memberId: Long?): RaceDetailResponse {
         val raceDetail = raceRepository.findActiveRaceDetail(raceId) ?: throw RaceException.RaceNotFoundException()
         val bookmarkedByMe = memberId != null && raceBookmarkRepository.existsRaceBookmarkOfMember(memberId, raceId)
-        return raceDetail.copy(bookmarkedByMe = bookmarkedByMe)
+        val certifiedMemberIds = raceRepository.findRecentCertifiedMemberIds(raceId, RECENT_CERTIFIED_MEMBER_LIMIT)
+        val memberNameById = memberBo.findMemberNames(certifiedMemberIds)
+        return raceDetail.copy(
+            bookmarkedByMe = bookmarkedByMe,
+            certifiedMembers = certifiedMemberIds.map {
+                RaceCertifiedMemberResponse(memberId = it, memberName = memberNameById[it])
+            },
+        )
     }
 
     @Transactional(readOnly = true)
@@ -80,5 +89,10 @@ class RaceService(
         } else if (existingRace.adminEditedAt == null) {
             existingRace.overwriteWith(fetchedRace)
         }
+    }
+
+    companion object {
+        // 시안 E1 "N명이 함께 달리는 중!" 옆 겹친 프로필 3개
+        private const val RECENT_CERTIFIED_MEMBER_LIMIT = 3L
     }
 }

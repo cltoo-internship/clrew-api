@@ -19,5 +19,7 @@ interface CertificationRaceJpaRepository : JpaRepository<CertificationRace, Long
         weekNumber: Int,
     ): List<CertificationRace>
 
+    fun findFirstByMemberIdAndRunDate(memberId: Long, runDate: LocalDate): CertificationRace?
+
     fun findAllByRaceIdInAndRunDateOrderByIdDesc(raceIds: List<Long>, runDate: LocalDate): List<CertificationRace>
 }

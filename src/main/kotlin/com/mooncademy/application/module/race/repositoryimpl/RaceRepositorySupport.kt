@@ -144,6 +144,17 @@ class RaceRepositorySupport(
             .where(race.id.eq(raceId), race.deletedAt.isNull)
             .fetchOne()
 
+    // 이 대회에 인증한 회원을 마지막 인증이 최근인 순으로 limit 명까지
+    fun findRecentCertifiedMemberIds(raceId: Long, limit: Long): List<Long> =
+        queryFactory
+            .select(certificationRace.memberId)
+            .from(certificationRace)
+            .where(certificationRace.raceId.eq(raceId))
+            .groupBy(certificationRace.memberId)
+            .orderBy(certificationRace.id.max().desc())
+            .limit(limit)
+            .fetch()
+
     fun findActiveRaceChallengeInfos(raceIds: List<Long>): List<RaceChallengeInfo> =
         queryFactory
             .select(QRaceChallengeInfo(race.id, race.name, race.startAt))

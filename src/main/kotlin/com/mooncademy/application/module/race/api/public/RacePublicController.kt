@@ -35,13 +35,21 @@ class RacePublicController(
         @RequestParam(required = false) @Size(max = 100) keyword: String?,
         @RequestParam(defaultValue = "DDAY") sort: RaceSort,
         @RequestParam(required = false) interestKeywords: Set<RunningKeyword>?,
+        // 접수 중인 대회만 받을지. 주지 않으면 추천 정렬일 때만 접수 중인 대회로 거른다 (홈 맞춤 추천)
+        @RequestParam(required = false) openOnly: Boolean?,
         // 페이스별 대회 매칭 기준이 아직 없어 받기만 하고 거르는 데는 쓰지 않는다
         @RequestParam(required = false) runningPace: RunningPace?,
         @RequestParam(defaultValue = "0") @Min(0) page: Int,
         @RequestParam(defaultValue = "20") @Min(1) @Max(50) size: Int,
     ): ResponseEntity<ApiResponse<Page<RaceSummaryResponse>>> =
         ApiResponseUtil.readSuccess(
-            data = raceService.getUpcomingRaces(keyword, sort, interestKeywords.orEmpty(), PageRequest.of(page, size)),
+            data = raceService.getUpcomingRaces(
+                keyword,
+                sort,
+                interestKeywords.orEmpty(),
+                openOnly ?: (sort == RaceSort.RECOMMENDED),
+                PageRequest.of(page, size),
+            ),
             message = RaceMessage.GET_RACES_SUCCESS,
         )
 

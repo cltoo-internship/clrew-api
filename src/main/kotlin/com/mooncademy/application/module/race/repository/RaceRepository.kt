@@ -57,6 +57,9 @@ class RaceRepository(
 
     fun findActiveRaceDetail(raceId: Long): RaceDetailResponse? = raceRepositorySupport.findActiveRaceDetail(raceId)
 
+    fun findRecentCertifiedMemberIds(raceId: Long, limit: Long): List<Long> =
+        raceRepositorySupport.findRecentCertifiedMemberIds(raceId, limit)
+
     fun findActiveRaceChallengeInfos(raceIds: List<Long>): List<RaceChallengeInfo> =
         raceRepositorySupport.findActiveRaceChallengeInfos(raceIds)
 

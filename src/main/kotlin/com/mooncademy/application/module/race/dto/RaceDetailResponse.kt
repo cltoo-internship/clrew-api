@@ -24,6 +24,8 @@ data class RaceDetailResponse(
     private val rawCourses: String?,
     val appliedByMe: Boolean,
     val bookmarkedByMe: Boolean,
+    // 최근 인증 순 최대 3명 (RaceService.RECENT_CERTIFIED_MEMBER_LIMIT)
+    val certifiedMembers: List<RaceCertifiedMemberResponse>,
 ) {
     @QueryProjection
     constructor(
@@ -56,6 +58,7 @@ data class RaceDetailResponse(
         rawCourses = rawCourses,
         appliedByMe = false,
         bookmarkedByMe = false,
+        certifiedMembers = emptyList(),
     )
 
     // FULL · HALF · TEN_KM · FIVE_KM, 또는 클투에 직접 적힌 거리 문구. 모르면 빈 목록

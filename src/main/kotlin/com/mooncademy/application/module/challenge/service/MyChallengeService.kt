@@ -8,6 +8,8 @@ import com.mooncademy.application.module.challenge.dto.CertificationCardDesign
 import com.mooncademy.application.module.challenge.dto.CertificationReactionResponse
 import com.mooncademy.application.module.challenge.dto.MyCertificationResponse
 import com.mooncademy.application.module.challenge.dto.MyCertificationWeekResponse
+import com.mooncademy.application.module.challenge.dto.MyCertifiedRaceResponse
+import com.mooncademy.application.module.challenge.dto.MyCertifiedRaceSummary
 import com.mooncademy.application.module.challenge.dto.MyCertifiedRacesResponse
 import com.mooncademy.application.module.challenge.dto.MyChallengeRaceResponse
 import com.mooncademy.application.module.challenge.dto.MyRaceCertificationsResponse
@@ -38,18 +40,57 @@ class MyChallengeService(
     private val raceBookmarkBo: RaceBookmarkBo,
     private val mediaBo: MediaBo,
 ) {
-    /** 내가 한 번이라도 인증한 대회. 진행 중인 대회(대회일 가까운 순) 다음에 종료된 대회(최근 순)가 온다. */
+    /**
+     * 내가 한 번이라도 인증한 대회를 최근 인증 순(같은 날이면 대회명 순)으로, 대회마다 가장 최근 인증이 속한 주차의 인증카드와 함께 준다.
+     * 여러 대회를 함께 인증한 카드는 대회마다 보이지만 총 인증 수에는 한 번만 센다.
+     */
     @Transactional(readOnly = true)
     fun getMyCertifiedRaces(memberId: Long): MyCertifiedRacesResponse {
-        val today = LocalDate.now(DateTimeUtils.SEOUL_ZONE)
-        // certificationRaceRepository.findMyCertifiedRaces 가 대회일 오름차순이라 종료된 대회만 뒤집으면 된다
-        val (inProgressRaces, finishedRaces) = certificationRaceRepository.findMyCertifiedRaces(memberId)
-            .partition { !it.startAt.toLocalDate().isBefore(today) }
-        val races = inProgressRaces + finishedRaces.reversed()
+        val raceSummaries = certificationRaceRepository.findMyCertifiedRaces(memberId)
+            .sortedWith(
+                compareByDescending<MyCertifiedRaceSummary> { it.latestRunDate }
+                    .thenBy { it.name }
+                    .thenBy { it.raceId },
+            )
+        val myCertificationRacesByRaceId = certificationRaceRepository.findMyCertificationRaces(memberId)
+            .groupBy { it.raceId }
+        val latestWeekCertificationRacesByRaceId = myCertificationRacesByRaceId.mapValues { (_, certificationRaces) ->
+            val latestWeekNumber = certificationRaces.maxBy { it.runDate }.weekNumber
+            certificationRaces.filter { it.weekNumber == latestWeekNumber }
+        }
+        val latestWeekCertificationIds = latestWeekCertificationRacesByRaceId.values.flatten()
+            .map { it.certificationId }
+            .distinct()
+        val certificationById = certificationRepository.findCertifications(latestWeekCertificationIds)
+            .associateBy { it.id!! }
+        val imageUrlByMediaId = mediaBo.findAccessUrlByMediaId(certificationById.values.mapNotNull { it.mediaId })
+        val reactionsByCertificationId =
+            certificationReactionBo.findReactionsByCertificationId(certificationById.keys.toList(), memberId)
 
         return MyCertifiedRacesResponse(
-            totalCertificationCount = races.sumOf { it.myCertificationCount },
-            races = races,
+            totalCertificationCount = myCertificationRacesByRaceId.values.flatten()
+                .map { it.certificationId }
+                .distinct()
+                .size
+                .toLong(),
+            races = raceSummaries.map { summary ->
+                val latestWeekCertificationRaces = latestWeekCertificationRacesByRaceId.getValue(summary.raceId)
+                MyCertifiedRaceResponse(
+                    raceId = summary.raceId,
+                    name = summary.name,
+                    startAt = summary.startAt,
+                    myCertificationCount = summary.myCertificationCount,
+                    latestRunDate = summary.latestRunDate,
+                    latestWeek = toMyCertificationWeekResponse(
+                        latestWeekCertificationRaces.first().weekNumber,
+                        RaceChallengeInfo(id = summary.raceId, name = summary.name, startAt = summary.startAt),
+                        latestWeekCertificationRaces,
+                        certificationById,
+                        imageUrlByMediaId,
+                        reactionsByCertificationId,
+                    ),
+                )
+            },
         )
     }
 
@@ -130,9 +171,20 @@ class MyChallengeService(
         }
 
         val today = LocalDate.now(DateTimeUtils.SEOUL_ZONE)
+        // 인증은 대회와 관계없이 하루 1번이라 오늘 인증이 있으면 모든 대회가 오늘 인증한 상태다
+        val myTodayCertificationId = myCertificationRacesByRaceId.values.flatten()
+            .firstOrNull { it.runDate == today }
+            ?.certificationId
         return raceBo.findActiveRaceChallengeInfos(myCertificationRacesByRaceId.keys.toList())
             .filter { !it.startAt.toLocalDate().isBefore(today) }
-            .map { toMyChallengeRaceResponse(it, myCertificationRacesByRaceId.getValue(it.id), today) }
+            .map {
+                toMyChallengeRaceResponse(
+                    it,
+                    myCertificationRacesByRaceId.getValue(it.id),
+                    myTodayCertificationId,
+                    today,
+                )
+            }
     }
 
     /** 관심 등록한 대회 중 진행 중인 주차가 있는 대회를 대회일 가까운 순으로. 시작 전, 종료된 대회는 빠진다. */
@@ -157,14 +209,14 @@ class MyChallengeService(
     private fun toMyChallengeRaceResponse(
         race: RaceChallengeInfo,
         myCertificationRaces: List<CertificationRace>,
+        myTodayCertificationId: Long?,
         today: LocalDate,
     ): MyChallengeRaceResponse {
         val raceDate = race.startAt.toLocalDate()
         val currentWeekNumber = ChallengeSchedule.findWeekNumber(raceDate, today)
         val mission = currentWeekNumber?.let { ChallengeMission.ofWeekNumber(it) }
         val myCertificationCountInWeek = myCertificationRaces.count { it.weekNumber == currentWeekNumber }
-        val todayCertificationId = myCertificationRaces.firstOrNull { it.runDate == today }?.certificationId
-        val certifiedTodayByMe = myCertificationRaces.any { it.runDate == today }
+        val certifiedTodayByMe = myTodayCertificationId != null
         val weekAchievedByMe = mission != null && myCertificationCountInWeek >= mission.requiredCount
 
         return MyChallengeRaceResponse(
@@ -174,7 +226,9 @@ class MyChallengeService(
             currentWeekNumber = currentWeekNumber,
             missionTitle = mission?.title,
             certifiedTodayByMe = certifiedTodayByMe,
-            todayCertificationId = todayCertificationId,
+            todayCertificationId = myTodayCertificationId,
+            myCertificationCountInWeek = myCertificationCountInWeek,
+            requiredCount = mission?.requiredCount,
             weekAchievedByMe = weekAchievedByMe,
             certifiableToday = ChallengeSchedule.findCertifiableWeekNumber(raceDate, today) != null &&
                 !certifiedTodayByMe &&

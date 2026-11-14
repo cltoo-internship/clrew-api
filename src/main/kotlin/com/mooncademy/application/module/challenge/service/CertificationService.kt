@@ -9,6 +9,7 @@ import com.mooncademy.application.module.challenge.dto.CreateCertificationRespon
 import com.mooncademy.application.module.challenge.entity.Certification
 import com.mooncademy.application.module.challenge.entity.CertificationRace
 import com.mooncademy.application.module.challenge.enums.ChallengeMission
+import com.mooncademy.application.module.challenge.exception.ChallengeException
 import com.mooncademy.application.module.challenge.repository.CertificationRaceRepository
 import com.mooncademy.application.module.challenge.repository.CertificationRepository
 import com.mooncademy.application.module.challenge.validator.CertificationValidator
@@ -55,6 +56,10 @@ class CertificationService(
             .findMyCertificationRacesInWeek(memberId, distinctRaceIds, weekNumber)
 
         certificationValidator.validateRemainingCertification(myCertificationRaces, mission, today)
+        // 러닝 인증은 대회 · 주차와 관계없이 하루 1번이다
+        if (certificationRaceRepository.findMyCertificationIdOn(memberId, today) != null) {
+            throw ChallengeException.CertificationRaceDuplicatedException()
+        }
 
         // S3 업로드는 DB 롤백으로 되돌아가지 않으므로 검사를 모두 통과한 뒤에 올린다.
         // 이후 저장이 실패하면 S3 객체만 남지만, 어떤 row 도 참조하지 않아 화면에 드러나지 않는다.
@@ -106,20 +111,27 @@ class CertificationService(
         )
     }
 
-    /** 참여 중인 챌린지와 includeRaceId 의 대회를 지금 주차별로 묶는다. 주차와 대회 모두 대회일이 가까운 순이다. */
+    /**
+     * 참여 중인 챌린지(인증했거나 관심 등록한 대회)와 includeRaceId 의 대회를 지금 주차별로 묶는다.
+     * 주차와 대회 모두 대회일이 가까운 순이다.
+     */
     @Transactional(readOnly = true)
     fun getCertifiableRaces(memberId: Long, includeRaceId: Long?): List<CertifiableWeekResponse> {
+        val today = LocalDate.now(DateTimeUtils.SEOUL_ZONE)
         val myCertificationRaces = certificationRaceRepository.findMyCertificationRaces(memberId)
-        val raceIds = (myCertificationRaces.map { it.raceId } + listOfNotNull(includeRaceId)).distinct()
+        val bookmarkedRaceIds = raceBookmarkBo.findBookmarkedRaceChallengeInfos(memberId, today).map { it.id }
+        val raceIds = (myCertificationRaces.map { it.raceId } + bookmarkedRaceIds + listOfNotNull(includeRaceId))
+            .distinct()
         if (raceIds.isEmpty()) {
             return emptyList()
         }
 
-        val today = LocalDate.now(DateTimeUtils.SEOUL_ZONE)
+        // 인증은 대회와 관계없이 하루 1번이라 오늘 인증했으면 모든 대회가 오늘 인증한 상태다
+        val certifiedToday = myCertificationRaces.any { it.runDate == today }
         return raceBo.findActiveRaceChallengeInfos(raceIds)
             .groupBy { ChallengeSchedule.findCertifiableWeekNumber(it.startAt.toLocalDate(), today) }
             .mapNotNull { (weekNumber, races) ->
-                weekNumber?.let { toCertifiableWeekResponse(it, races, myCertificationRaces, today) }
+                weekNumber?.let { toCertifiableWeekResponse(it, races, myCertificationRaces, certifiedToday) }
             }
     }
 
@@ -127,7 +139,7 @@ class CertificationService(
         weekNumber: Int,
         races: List<RaceChallengeInfo>,
         myCertificationRaces: List<CertificationRace>,
-        today: LocalDate,
+        certifiedToday: Boolean,
     ): CertifiableWeekResponse {
         val mission = ChallengeMission.ofWeekNumber(weekNumber)
         val myCertificationRacesByRaceId = myCertificationRaces
@@ -146,7 +158,7 @@ class CertificationService(
                     certificationClosedAt = ChallengeSchedule.findCertificationClosedAt(race.startAt.toLocalDate()),
                     myCertificationCount = myCertificationRacesInWeek.size,
                     requiredCount = mission.requiredCount,
-                    certifiedTodayByMe = myCertificationRacesInWeek.any { it.runDate == today },
+                    certifiedTodayByMe = certifiedToday,
                     weekAchievedByMe = myCertificationRacesInWeek.size >= mission.requiredCount,
                 )
             },
