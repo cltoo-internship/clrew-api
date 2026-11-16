@@ -13,7 +13,6 @@ import com.mooncademy.application.module.challenge.enums.ChallengeMission
 import com.mooncademy.application.module.challenge.repository.CertificationRaceRepository
 import com.mooncademy.application.module.member.enums.RunningKeyword
 import com.mooncademy.application.module.race.bo.RaceBo
-import com.mooncademy.application.module.race.bo.RaceBookmarkBo
 import com.mooncademy.application.module.race.dto.RaceChallengeInfo
 import com.mooncademy.application.module.race.exception.RaceException
 import com.mooncademy.application.util.DateTimeUtils
@@ -29,11 +28,12 @@ class ChallengeService(
     private val certificationFeedBo: CertificationFeedBo,
     private val challengeWeekBo: ChallengeWeekBo,
     private val raceBo: RaceBo,
-    private val raceBookmarkBo: RaceBookmarkBo,
 ) {
     /**
      * 챌린지 기간(D-55 ~ 대회 당일)인 모든 대회. 내가 참여 중인 대회가 앞(대회일 순), 나머지가 다음(대회일 순),
      * 끝난 대회는 맨 뒤(최근 순)이며 끝난 대회는 내가 참여한 것만 담는다. memberId 가 null 이면 비회원이다.
+     * 참여 중 = 한 번이라도 인증(certification_race)한 대회다. 관심 대회(race_bookmark)만 등록한 대회는 참여 중이 아니다.
+     * 인증하면 raceBookmarkBo.bookmarkRacesForMember 로 관심 대회에도 들어가므로 관심 대회로 참여 여부를 가리면 안 된다.
      */
     @Transactional(readOnly = true)
     fun getRaceChallenges(memberId: Long?): List<RaceChallengeListItemResponse> {
@@ -42,16 +42,14 @@ class ChallengeService(
             today,
             ChallengeSchedule.findLatestRaceDateInChallenge(today),
         )
-        val bookmarkedRaces = memberId?.let { raceBookmarkBo.findBookmarkedRaceChallengeInfos(it, today) }.orEmpty()
         val certifiedRaceIds = memberId
             ?.let { certificationRaceRepository.findMyCertificationRaces(it) }
             .orEmpty()
             .map { it.raceId }
             .distinct()
-        val participatingRaceIds = certifiedRaceIds.toSet() + bookmarkedRaces.map { it.id }
+        val participatingRaceIds = certifiedRaceIds.toSet()
         val currentWeekByRaceId = challengeWeekBo.findCurrentWeeks(activeRaces, memberId, today)
-        val endedRaces = (bookmarkedRaces + findActiveRaceChallengeInfos(certifiedRaceIds))
-            .distinctBy { it.id }
+        val endedRaces = findActiveRaceChallengeInfos(certifiedRaceIds)
             .filter { it.startAt.toLocalDate().isBefore(today) }
             .sortedWith(compareByDescending<RaceChallengeInfo> { it.startAt }.thenByDescending { it.id })
 

@@ -8,7 +8,7 @@ data class RaceChallengeListItemResponse(
     val startAt: LocalDateTime,
     // 대회가 끝났으면 null
     val currentWeek: ChallengeWeekResponse?,
-    // 내가 이 대회를 인증했거나 관심 등록했으면 true. 비회원은 항상 false
+    // 내가 이 대회를 한 번이라도 인증했으면 true. 관심 등록만 한 대회는 false. 비회원은 항상 false
     val participating: Boolean,
     val ended: Boolean,
 )

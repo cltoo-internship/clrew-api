@@ -66,7 +66,6 @@ class ChallengeWeekBo(
                     todayCertificationRaces = todayCertificationRacesByRaceId[race.id].orEmpty(),
                     memberNameById = memberNameById,
                     myTodayCertificationId = myTodayCertificationId,
-                    today = today,
                 )
             }
     }
@@ -79,7 +78,6 @@ class ChallengeWeekBo(
         todayCertificationRaces: List<CertificationRace>,
         memberNameById: Map<Long, String>,
         myTodayCertificationId: Long?,
-        today: LocalDate,
     ): ChallengeWeekResponse {
         val mission = ChallengeMission.ofWeekNumber(weekNumber)
         val weekAchievedCount = memberCertificationCounts.count { it >= mission.requiredCount }
@@ -106,9 +104,7 @@ class ChallengeWeekBo(
             certifiedTodayByMe = certifiedTodayByMe,
             todayCertificationId = myTodayCertificationId,
             weekAchievedByMe = weekAchievedByMe,
-            certifiableToday = !ChallengeSchedule.isFinalWeekBeforeRaceDay(weekNumber, raceDate, today) &&
-                !certifiedTodayByMe &&
-                !weekAchievedByMe,
+            certifiableToday = !certifiedTodayByMe && !weekAchievedByMe,
         )
     }
 

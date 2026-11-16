@@ -230,9 +230,7 @@ class MyChallengeService(
             myCertificationCountInWeek = myCertificationCountInWeek,
             requiredCount = mission?.requiredCount,
             weekAchievedByMe = weekAchievedByMe,
-            certifiableToday = ChallengeSchedule.findCertifiableWeekNumber(raceDate, today) != null &&
-                !certifiedTodayByMe &&
-                !weekAchievedByMe,
+            certifiableToday = currentWeekNumber != null && !certifiedTodayByMe && !weekAchievedByMe,
         )
     }
 

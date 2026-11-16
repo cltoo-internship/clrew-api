@@ -43,12 +43,8 @@ class CertificationValidator {
             if (now.isAfter(ChallengeSchedule.findCertificationClosedAt(raceDate))) {
                 throw ChallengeException.CertificationClosedException()
             }
-            val weekNumber = ChallengeSchedule.findWeekNumber(raceDate, today)
+            ChallengeSchedule.findWeekNumber(raceDate, today)
                 ?: throw ChallengeException.CertificationNotOpenException()
-            if (ChallengeSchedule.isFinalWeekBeforeRaceDay(weekNumber, raceDate, today)) {
-                throw ChallengeException.FinalWeekNotRaceDayException()
-            }
-            weekNumber
         }.distinct()
 
         return weekNumbers.singleOrNull() ?: throw ChallengeException.CertificationWeekMismatchException()

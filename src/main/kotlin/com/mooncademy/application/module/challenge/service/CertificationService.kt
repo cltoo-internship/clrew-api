@@ -112,7 +112,7 @@ class CertificationService(
     }
 
     /**
-     * 참여 중인 챌린지(인증했거나 관심 등록한 대회)와 includeRaceId 의 대회를 지금 주차별로 묶는다.
+     * 인증한 적 있거나 관심 등록한 대회와 includeRaceId 의 대회를 지금 주차별로 묶는다. 관심 대회도 넣어야 첫 인증을 고를 수 있다.
      * 주차와 대회 모두 대회일이 가까운 순이다.
      */
     @Transactional(readOnly = true)
@@ -129,7 +129,7 @@ class CertificationService(
         // 인증은 대회와 관계없이 하루 1번이라 오늘 인증했으면 모든 대회가 오늘 인증한 상태다
         val certifiedToday = myCertificationRaces.any { it.runDate == today }
         return raceBo.findActiveRaceChallengeInfos(raceIds)
-            .groupBy { ChallengeSchedule.findCertifiableWeekNumber(it.startAt.toLocalDate(), today) }
+            .groupBy { ChallengeSchedule.findWeekNumber(it.startAt.toLocalDate(), today) }
             .mapNotNull { (weekNumber, races) ->
                 weekNumber?.let { toCertifiableWeekResponse(it, races, myCertificationRaces, certifiedToday) }
             }
