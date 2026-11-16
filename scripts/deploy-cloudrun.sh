@@ -246,7 +246,7 @@ gcloud run deploy "$API_SERVICE" \
   --cpu=1 \
   --memory=1Gi \
   --cpu-boost \
-  --min-instances=0 \
+  --min-instances=1 \
   --max-instances="$MAX_INSTANCES" \
   --env-vars-file="$API_ENV_FILE" \
   --set-secrets="DB_PASSWORD=${DB_PASSWORD_SECRET}:latest,JWT_SECRET=${JWT_SECRET_SECRET}:latest,APP_MEDIA_S3_ACCESSKEY=${HMAC_ACCESS_ID_SECRET}:latest,APP_MEDIA_S3_SECRETKEY=${HMAC_SECRET_SECRET}:latest,APP_ADMINSEED_PASSWORD=${ADMIN_PASSWORD_SECRET}:latest" \
